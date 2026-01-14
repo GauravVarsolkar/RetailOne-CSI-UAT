@@ -386,7 +386,17 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         // =================== /RESPONSE HANDLER ===================
 
         returnsale_viewmodel.returnsalesubmit_liveData.observe(this) {
-            if (it.status == 1) showSucessDialog(it.message, it) else showMessage(it.message)
+            if (it.status == 1) {
+                // Ensure message is not empty before showing dialog
+                val message = if (it.message.isNullOrBlank()) {
+                    "Replaced Successfully"
+                } else {
+                    it.message
+                }
+                showSucessDialog(message, it)
+            } else {
+                showMessage(it.message)
+            }
         }
 
         returnsale_viewmodel.loadingLiveData.observe(this) {
@@ -1300,32 +1310,44 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         dialog.setContentView(R.layout.pos_sucess_dialog)
         dialog.setCancelable(false)
         dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
         )
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.setCanceledOnTouchOutside(false)
 
         val confirm = dialog.findViewById<MaterialButton>(R.id.prefer_confirm)
         val logoutMsg = dialog.findViewById<TextView>(R.id.logout_msg)
-       val print_receipt = dialog.findViewById<MaterialButton>(R.id.print_receipt)
-        print_receipt.isVisible = false
+        val printreceipt = dialog.findViewById<MaterialButton>(R.id.print_receipt)
 
-        logoutMsg.text = msg
+        printreceipt.isVisible = false
+
+        // FIX: Ensure message is never empty
+        val displayMessage = if (msg.isNullOrBlank()) {
+            "Replaced Successfully"
+        } else {
+            msg
+        }
+
+        logoutMsg.text = displayMessage
         logoutMsg.textSize = 16F
+        logoutMsg.visibility = View.VISIBLE  // Changed from isVisible = true
+        logoutMsg.setTextColor(getColor(android.R.color.white))
 
         confirm.setOnClickListener {
             dialog.dismiss()
-            val intent =
-                Intent(this@SearchReplaceProductActivity, MPOSDashboardActivity::class.java)
+            val intent = Intent(this@SearchReplaceProductActivity, MPOSDashboardActivity::class.java)
             startActivity(intent)
             finish()
         }
 
-//        print_receipt.setOnClickListener {
+//        printreceipt.setOnClickListener {
 //            printerUtil?.printReturnReceiptData(returnSaleRes)
 //        }
+
         dialog.show()
     }
+
 
     fun dismissKeyboard(view: View) {
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
