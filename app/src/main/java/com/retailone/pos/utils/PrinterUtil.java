@@ -22,6 +22,7 @@ import android.text.Spanned;
 import android.util.Log;
 import android.widget.MultiAutoCompleteTextView;
 import android.widget.Toast;
+import com.retailone.pos.models.PosSalesDetailsModel.VsdcReceipt;
 
 import androidx.core.content.ContextCompat;
 
@@ -816,11 +817,44 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(6);
 //            mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getPurchase_date_time(),zone), TSIZE22-7));
 //            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("DATE: " +
+            mUsbThermalPrinter.printColumnsString(new String[]{"DATE: ",
                     DateTimeFormatting.Companion.formatSaleReturndate(
                             details.getData().getPurchase_date_time(), zone
                     )
-            );
+            }, new int[]{3,6}, new int[]{0,1}, 22);
+
+// ADD THESE NEW LINES BELOW DATE
+            mUsbThermalPrinter.setGray(6);
+
+// Extract vsdc_reciept data with null safety
+            String mrcNo = "";
+            String rcptSign = "";
+            String sdcId = "";
+            String intrlData = "";
+
+            if (details.getData().getVsdc_reciept() != null) {
+                mrcNo = details.getData().getVsdc_reciept().getMrcNo() != null ?
+                        details.getData().getVsdc_reciept().getMrcNo() : "";
+                rcptSign = details.getData().getVsdc_reciept().getRcptSign() != null ?
+                        details.getData().getVsdc_reciept().getRcptSign() : "";
+                sdcId = details.getData().getVsdc_reciept().getSdcId() != null ?
+                        details.getData().getVsdc_reciept().getSdcId() : "";
+                intrlData = details.getData().getVsdc_reciept().getIntrlData() != null ?
+                        details.getData().getVsdc_reciept().getIntrlData() : "";
+            }
+
+            mUsbThermalPrinter.addString("MRC NO.: " + mrcNo);
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("SIGN: " + rcptSign);
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("SDCID: " + sdcId);
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("INTERNAL DATA: " + intrlData);
+            mUsbThermalPrinter.printString();
+
+// Continue with walkPaper
+            mUsbThermalPrinter.walkPaper(2);
+
             mUsbThermalPrinter.printString();
 
 //            mUsbThermalPrinter.walkPaper(2);

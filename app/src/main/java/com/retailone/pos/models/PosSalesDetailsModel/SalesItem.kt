@@ -3,11 +3,12 @@ package com.retailone.pos.models.PosSalesDetailsModel
 data class SalesItem(
     val distribution_pack: DistributionPack?,
     val distribution_pack_id: String?,
+    val distribution_pack_name: String?,
     val product_id: String?,
     val product_name: String?,
     //val quantity: Double,
     val quantity: String?,
-//    val retail_price: String?,
+    val retail_price: String?,
     val tax_inclusive_price: String,
 
     // val total_amount: String,

@@ -1,0 +1,15 @@
+package com.retailone.pos.models.PosSalesDetailsModel
+
+data class VsdcReceipt(
+    val rcptNo: Int,
+    val intrlData: String,
+    val rcptSign: String,
+    val totRcptNo: String,
+    val vsdcRcptPbctDate: String,
+    val sdcId: String,
+    val mrcNo: String,
+    val qrCodeUrl: String,
+    val store_id: Int,
+    val sales_id: Int,
+    val created_at: String
+)
