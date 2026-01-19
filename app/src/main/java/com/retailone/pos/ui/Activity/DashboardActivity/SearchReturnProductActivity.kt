@@ -56,6 +56,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+import java.math.RoundingMode
+
 import kotlin.math.log
 
 class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeListener {
@@ -129,6 +131,16 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         //dev
         returnsale_viewmodel.returnitem_liveData.observe(this) {
             if (it.data.isNotEmpty()) {
+                val data = it.data[0]
+                Log.d("INITIAL_TAX_DEBUG", "========== API RESPONSE ==========")
+                Log.d("INITIAL_TAX_DEBUG", "invoice_id: ${data.invoice_id}")
+                Log.d("INITIAL_TAX_DEBUG", "sub_total: ${data.sub_total}")
+                Log.d("INITIAL_TAX_DEBUG", "tax (String): '${data.tax}'")
+                Log.d("INITIAL_TAX_DEBUG", "tax_amount (String): '${data.tax_amount}'")
+                Log.d("INITIAL_TAX_DEBUG", "tax_amount (toDouble): ${data.tax_amount.toDoubleOrNull()}")
+                Log.d("INITIAL_TAX_DEBUG", "grand_total: ${data.grand_total}")
+                Log.d("INITIAL_TAX_DEBUG", "total_refunded_amount: ${data.total_refunded_amount}")
+                Log.d("INITIAL_TAX_DEBUG", "==================================")
                 if (it.data[0].total_refunded_amount > 0) {
                     showMessage("This invoice has already been returned and cannot be returned again.")
                     returnItemData = it.data[0]
@@ -144,16 +156,19 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
                     binding.addproductLayout.isVisible = false
                     binding.reasonLayout.isVisible = false
                     binding.paymentcard.isVisible = false
-                    val subTotal = it.data[0].sub_total.toString()
-                    binding.subtotal.setText(subTotal)
-                    //val taxfield = it.data[0].tax.toString()
-                    Log.d("tax", it.data[0].tax)
+                    // ✅ Use API values directly (already correct from backend)
+                    val subtotalValue = it.data[0].sub_total
+                    val taxValue = it.data[0].tax_amount.toDoubleOrNull() ?: 0.0
+                    val grandValue = it.data[0].grand_total.toDoubleOrNull() ?: 0.0
+
+                    binding.subtotal.setText(String.format("%.2f", subtotalValue))
+
                     val taxDisplay = formatTaxForDisplay(it.data[0].tax)
-                    binding.taxfield.setText("(+) Tax @" + taxDisplay)
-                    val taxAmount = it.data[0].tax_amount.toString()
-                    binding.taxAmount.setText(taxAmount)
-                    val grandamount = it.data[0].grand_total.toString()
-                    binding.alltotalAmount.setText(grandamount)
+                    binding.taxfield.setText("(+) Tax @$taxDisplay")
+
+                    binding.taxAmount.setText(String.format("%.2f", taxValue))
+                    binding.alltotalAmount.setText(String.format("%.2f", grandValue))
+
                     binding.relativeLayout.isVisible = false
                     binding.relativeLayout2.isVisible = false/*  showMessage("This invoice has already been returned and cannot be returned again.")
 
@@ -184,17 +199,25 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
                     binding.relativeLayout.isVisible = true
                     binding.relativeLayout2.isVisible = true
                     binding.paymentcard.isVisible = false
-                    val subTotal = it.data[0].sub_total.toString()
-                    binding.subtotal.setText(subTotal)
-                    //val taxfield = it.data[0].tax.toString()
-                    Log.d("tax", it.data[0].tax)
-                    val taxDisplay = formatTaxForDisplay(it.data[0].tax)
-                    binding.taxfield.setText("(+) Tax @" + taxDisplay)
-                    val taxAmount = it.data[0].tax_amount.toString()
-                    binding.taxAmount.setText(taxAmount)
-                    val grandamount = it.data[0].grand_total.toString()
-                    binding.alltotalAmount.setText(grandamount)
+                    val subtotalValue = it.data[0].sub_total
+                    val taxValue = it.data[0].tax_amount.toDoubleOrNull() ?: 0.0
+                    val grandValue = it.data[0].grand_total.toDoubleOrNull() ?: 0.0
 
+                    // Round subtotal to nearest whole number
+                    val roundedSubtotal = BigDecimal.valueOf(subtotalValue)
+                        .setScale(0, RoundingMode.HALF_UP)
+
+                    // Round tax to nearest whole number
+                    val roundedTax = BigDecimal.valueOf(taxValue)
+                        .setScale(0, RoundingMode.HALF_UP)
+
+                    binding.subtotal.setText(roundedSubtotal.toPlainString())
+
+                    val taxDisplay = formatTaxForDisplay(it.data[0].tax)
+                    binding.taxfield.setText("(+) Tax @$taxDisplay")
+
+                    binding.taxAmount.setText(roundedTax.toPlainString())
+                    binding.alltotalAmount.setText(NumberFormatter().formatPrice(grandValue.toString(), localizationData))
                 }
 
             } else {
@@ -619,9 +642,13 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
 
     }*///harshada
     override fun onReturnQuantityChange(position: Int, newQuantity: Int) {
+        Log.d("QUANTITY_CHANGE_DEBUG", "========== onReturnQuantityChange ==========")
+        Log.d("QUANTITY_CHANGE_DEBUG", "position: $position")
+        Log.d("QUANTITY_CHANGE_DEBUG", "newQuantity: $newQuantity")
         returnItemList[position].return_quantity = newQuantity
         returnItemList[position].refund_amount = newQuantity * returnItemList[position].retail_price
 
+        Log.d("QUANTITY_CHANGE_DEBUG", "Calling recalculateTotals()")
         // Trigger real-time price calculation
         recalculateTotals()
     }
@@ -629,25 +656,57 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
     private fun recalculateTotals() {
         var subtotal = 0.0
         var taxAmount = 0.0
-        val taxRate = returnItemData.tax.toDoubleOrNull() ?: 0.0
 
-        returnItemList.forEach {
-            // Check for non-expired & editable items
-            if (!it.readonlyMode && !it.isExpired && it.return_quantity > 0) {
-                val rate = it.retail_price
-                val qty = it.return_quantity
+        Log.d("TAX_FIX_DEBUG", "========== recalculateTotals() START ==========")
+        Log.d("TAX_FIX_DEBUG", "returnItemList.size: ${returnItemList.size}")
 
-                subtotal += rate * qty
-                taxAmount += (rate * taxRate / 100) * qty
+        returnItemList.forEachIndexed { index, item ->
+            Log.d("TAX_FIX_DEBUG", "--- Item $index ---")
+            Log.d("TAX_FIX_DEBUG", "  product_name: ${item.product_name}")
+            Log.d("TAX_FIX_DEBUG", "  retail_price: ${item.retail_price}")
+            Log.d("TAX_FIX_DEBUG", "  tax_exclusive_price: ${item.tax_exclusive_price}")
+            Log.d("TAX_FIX_DEBUG", "  return_quantity: ${item.return_quantity}")
+            Log.d("TAX_FIX_DEBUG", "  readonlyMode: ${item.readonlyMode}")
+            Log.d("TAX_FIX_DEBUG", "  isExpired: ${item.isExpired}")
+
+            if (!item.readonlyMode && !item.isExpired && item.return_quantity > 0) {
+                val taxExclusivePrice = item.tax_exclusive_price ?: item.retail_price
+                val qty = item.return_quantity
+
+                val itemSubtotal = taxExclusivePrice * qty
+                subtotal += itemSubtotal
+
+                val itemTax = (item.retail_price - taxExclusivePrice) * qty
+                taxAmount += itemTax
+
+                Log.d("TAX_FIX_DEBUG", "  ✅ INCLUDED in calculation")
+                Log.d("TAX_FIX_DEBUG", "  taxExclusivePrice: $taxExclusivePrice")
+                Log.d("TAX_FIX_DEBUG", "  itemSubtotal: $itemSubtotal")
+                Log.d("TAX_FIX_DEBUG", "  itemTax: $itemTax")
+            } else {
+                Log.d("TAX_FIX_DEBUG", "  ❌ SKIPPED")
             }
         }
 
-        val grandTotal = subtotal + taxAmount
+        Log.d("TAX_FIX_DEBUG", "FINAL subtotal: $subtotal")
+        Log.d("TAX_FIX_DEBUG", "FINAL taxAmount: $taxAmount")
+        Log.d("TAX_FIX_DEBUG", "========== recalculateTotals() END ==========")
 
-        binding.subtotal.setText(String.format("%.2f", subtotal))
-        binding.taxAmount.setText(String.format("%.2f", taxAmount))
-        binding.alltotalAmount.setText(String.format("%.2f", grandTotal))
+        val roundedSubtotal = BigDecimal.valueOf(subtotal)
+            .setScale(0, RoundingMode.HALF_UP)
+
+        val roundedTax = BigDecimal.valueOf(taxAmount)
+            .setScale(0, RoundingMode.HALF_UP)
+
+        val grandTotal = roundedSubtotal.add(roundedTax)
+
+        binding.subtotal.setText(roundedSubtotal.toPlainString())
+        binding.taxAmount.setText(roundedTax.toPlainString())
+        binding.alltotalAmount.setText(grandTotal.toPlainString())
     }
+
+
+
 
 
     private fun showSucessDialog(msg: String, returnSaleRes: ReturnSaleRes) {

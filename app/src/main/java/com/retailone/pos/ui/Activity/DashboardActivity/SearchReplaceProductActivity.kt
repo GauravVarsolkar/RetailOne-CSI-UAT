@@ -157,7 +157,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                     .forEach { (productId, listForProduct) ->
                         val totalStockForProduct = listForProduct.sumOf { it.store_stock }
                         val productOnHold = if (listForProduct.any { it.on_hold == 1 }) 1 else 0
-                       ////
+                        ////
                         val totalSaleQuantityForProduct = listForProduct.sumOf { it.quantity }
 
                         saleQuantityByProductId[productId] = totalSaleQuantityForProduct
@@ -193,8 +193,8 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                             //val totalSaleQuantityForProduct = saleQuantityByProductId[si.product_id]?: si.quantity
 
                             val onHold = onHoldByProductId[si.product_id] ?: si.on_hold
-                           //// onHold == 1 && stockForProduct > 1 //old
-                          ////  onHold == 1 && stockForProduct >= totalSaleQuantityForProduct
+                            //// onHold == 1 && stockForProduct > 1 //old
+                            ////  onHold == 1 && stockForProduct >= totalSaleQuantityForProduct
                             onHold == 1
                         }
 
@@ -205,8 +205,8 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
                             val onHold = onHoldByProductId[si.product_id] ?: si.on_hold
                             //// onHold == 1 && stockForProduct > 1 //old
-                              onHold == 1 && stockForProduct >= totalSaleQuantityForProduct
-                           /// onHold == 1
+                            onHold == 1 && stockForProduct >= totalSaleQuantityForProduct
+                            /// onHold == 1
                         }
 
                 updateNextLayoutVisibilityForStock()
@@ -252,7 +252,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                     if (!hasForceReplaceProduct) {
 
                         // 🔒 Pure read-only (no special product)
-                       showMessage("This invoice has already been replaced and cannot be replaced again.")
+                        showMessage("This invoice has already been replaced and cannot be replaced again.")
 
                         returnItemData = patchedFirst
                         returnItemList = filteredItems
@@ -285,7 +285,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                         //   others stay read-only
 
 
-                       //// showMessage("This invoice was already replaced. One on-hold item is now in stock and can be replaced.")
+                        //// showMessage("This invoice was already replaced. One on-hold item is now in stock and can be replaced.")
                         showMessage(
                             if (onHoldAndStockAvailableReplace)
                                 "This invoice was already replaced. The on-hold item is now in stock and can be replaced."
@@ -386,17 +386,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         // =================== /RESPONSE HANDLER ===================
 
         returnsale_viewmodel.returnsalesubmit_liveData.observe(this) {
-            if (it.status == 1) {
-                // Ensure message is not empty before showing dialog
-                val message = if (it.message.isNullOrBlank()) {
-                    "Replaced Successfully"
-                } else {
-                    it.message
-                }
-                showSucessDialog(message, it)
-            } else {
-                showMessage(it.message)
-            }
+            if (it.status == 1) showSucessDialog(it.message, it) else showMessage(it.message)
         }
 
         returnsale_viewmodel.loadingLiveData.observe(this) {
@@ -445,7 +435,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
             )
             //Log.e("ReplaceSaleRequest", "Request: $req")
             //Log.e("ReplaceSaleRequest", "Request: ${Gson().toJson(req)}")
-           returnsale_viewmodel.callReplaceSaleApi(req, this@SearchReplaceProductActivity)
+            returnsale_viewmodel.callReplaceSaleApi(req, this@SearchReplaceProductActivity)
         }
     }
 
@@ -551,7 +541,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 //        )
 //    }
 
-     //////////////
+    //////////////
     //newly added By Smruti
     private val salesItemPriceMap by lazy {
         if (!this::returnItemData.isInitialized) emptyMap()
@@ -566,7 +556,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         }
     }
 
-  /////////////
+    /////////////
 
 
     /**
@@ -607,8 +597,10 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
             mapForRow.keys.forEach { bkey -> keys.add(pos to bkey) }
         }
 
-        // 3) Sum gross subtotal (tax-exclusive)
+        // 3) ✅ Sum gross subtotal (tax-exclusive) + calculate tax from price difference
         var subtotalExcl = 0.0
+        var taxAmount = 0.0
+
         keys.forEach { (pos, bkey) ->
             val si = items.getOrNull(pos) ?: return@forEach
             val b = if (bkey == "_no_batch_") null
@@ -620,20 +612,41 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 ceil(si.quantity).toInt().coerceAtLeast(0)
             }
 
-            val unitExcl = resolveUnitPriceExclusive(b, si, taxPercent)
+            // ✅ Get prices from sales_items (detailed list) first, then fallback to batch
+            val detailedItem = returnItemData.sales_items?.firstOrNull { detailSi ->
+                detailSi.id == (b?.sales_item_id ?: si.id) &&
+                        (b == null || detailSi.batch?.trim()?.equals(b.batch?.trim(), ignoreCase = true) == true)
+            }
 
-            // Keep behaviour same as earlier (no per-line 0-rounding here)
-            subtotalExcl += qtyPurchased * unitExcl
+            val taxExclusivePrice = detailedItem?.tax_exclusive_price
+                ?: b?.tax_exclusive_price
+                ?: si?.tax_exclusive_price
+                ?: 0.0
+
+            val retailPrice = detailedItem?.retail_price
+                ?: b?.retail_price
+                ?: si?.retail_price
+                ?: 0.0
+
+            // ✅ Calculate tax per unit from price difference
+            val taxPerUnit = retailPrice - taxExclusivePrice
+
+            // Add to subtotal (tax-exclusive)
+            subtotalExcl += qtyPurchased * taxExclusivePrice
+
+            // ✅ Add to tax total (from price difference, not percentage)
+            taxAmount += qtyPurchased * taxPerUnit
         }
 
-        // 4) Tax on subtotal (same as before)
-        val taxAmount = kotlin.math.round(subtotalExcl * taxPercent / 100.0)
+
+        // Round tax amount
+        val taxAmountRounded = kotlin.math.round(taxAmount)
 
         // 5) NEW: discount only for actually selected discount batches / lines
         val discountTotal = computeSelectedDiscountTotal(items)
 
         // 6) Grand Total = Subtotal + Tax - Discount (not below 0)
-        val grossPlusTax = round2(subtotalExcl + taxAmount)
+        val grossPlusTax = round2(subtotalExcl + taxAmountRounded)
         val finalTotal = (grossPlusTax - discountTotal).coerceAtLeast(0.0)
 
         val grandTotalRounded = BigDecimal
@@ -643,7 +656,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
         // -------- Push to UI (old fields + summary card) --------
         binding.subtotal.setText(String.format(Locale.US, "%.2f", subtotalExcl))
-        binding.taxAmount.setText(String.format(Locale.US, "%.2f", taxAmount))
+        binding.taxAmount.setText(String.format(Locale.US, "%.2f", taxAmountRounded))
         binding.alltotalAmount.setText(String.format(Locale.US, "%.2f", grandTotalRounded))
 
         binding.tvSubtotalValue.text = NumberFormatter().formatPrice(
@@ -651,11 +664,10 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
             localizationData
         )
         binding.tvTaxValue.text = NumberFormatter().formatPrice(
-            String.format(Locale.US, "%.2f", taxAmount),
+            String.format(Locale.US, "%.2f", taxAmountRounded),
             localizationData
         )
 
-        // 🔻 Discount row in summary card
         // 🔻 Discount row in summary card
         if (discountTotal > 0.0) {
             binding.discountSummaryRow.isVisible = true
@@ -669,7 +681,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 NumberFormatter().formatPrice("0.00", localizationData)
         }
 
-// 🔻 Discount row in bottom payment card (after Tax)
+        // 🔻 Discount row in bottom payment card (after Tax)
         if (discountTotal > 0.0) {
             binding.delChargeLayout.isVisible = true
             binding.discountvalue.text = NumberFormatter().formatPrice(
@@ -682,7 +694,6 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 NumberFormatter().formatPrice("0.00", localizationData)
         }
 
-
         // Final total in summary card
         binding.tvTotalValue.text = NumberFormatter().formatPrice(
             String.format(Locale.US, "%.2f", grandTotalRounded),
@@ -691,25 +702,26 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
         Log.d(
             "ReplaceSummary",
-            "UNION totals -> subExcl=$subtotalExcl tax=$taxAmount discount=$discountTotal final=$finalTotal (tax%=$taxPercent) " +
+            "UNION totals -> subExcl=$subtotalExcl tax=$taxAmountRounded discount=$discountTotal final=$finalTotal (tax%=$taxPercent) " +
                     "parents=$selectedParentPositions batches=${selectedBatchesByRow.mapValues { it.value.keys }}"
         )
     }
 
 
-    /** Prefer tax-exclusive; else convert inclusive retail -> exclusive. */
-   /* private fun resolveUnitPriceExclusive(
-        batch: BatchReturnItem?, item: SalesItem?, taxPercent: Double
-    ): Double {
-        val excl = batch?.tax_exclusive_price ?: item?.tax_exclusive_price
-        if (excl != null) return round2(excl)
-        val retailIncl = batch?.retail_price ?: item?.retail_price ?: 0.0
-        return if (taxPercent > 0) round2(retailIncl / (1.0 + taxPercent / 100.0)) else round2(
-            retailIncl
-        )
-    }*/
 
-  /// New Code Added By Smruti resolveUnitPriceExclusive
+    /** Prefer tax-exclusive; else convert inclusive retail -> exclusive. */
+    /* private fun resolveUnitPriceExclusive(
+         batch: BatchReturnItem?, item: SalesItem?, taxPercent: Double
+     ): Double {
+         val excl = batch?.tax_exclusive_price ?: item?.tax_exclusive_price
+         if (excl != null) return round2(excl)
+         val retailIncl = batch?.retail_price ?: item?.retail_price ?: 0.0
+         return if (taxPercent > 0) round2(retailIncl / (1.0 + taxPercent / 100.0)) else round2(
+             retailIncl
+         )
+     }*/
+
+    /// New Code Added By Smruti resolveUnitPriceExclusive
 
     private fun resolveUnitPriceExclusive(
         batch: BatchReturnItem?,
@@ -814,7 +826,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
     private fun updateReplaceUi() {
         val cart = LocalReturnCartHelper.getCartItems(this)
         Log.e("ReplaceSaleRequest",cart.size.toString())
-      //  val items = returnItemData.salesItems.orEmpty()
+        //  val items = returnItemData.salesItems.orEmpty()
         val items = returnItemData.salesItems.orEmpty()
 
         val canReplace: Boolean = when {
@@ -1096,11 +1108,11 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
     private fun updateNextLayoutVisibilityForStock() {
 
         if (!this::returnItemData.isInitialized) {
-           /// println("RTN skipped: returnItemData not initialized")
+            /// println("RTN skipped: returnItemData not initialized")
             return
         }
 
-       // println("RTN " + Gson().toJson(returnItemData))
+        // println("RTN " + Gson().toJson(returnItemData))
 
 
 
@@ -1129,7 +1141,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 val stockForProduct = storeStockByProductId[si.product_id] ?: si.store_stock
                 val saleQuantityForProduct =  saleQuantityByProductId[si.product_id] ?: si.quantity
 
-               //// si.on_hold == 1 && stockForProduct <= 1
+                //// si.on_hold == 1 && stockForProduct <= 1
                 si.on_hold == 1 && stockForProduct <= saleQuantityForProduct
             }
         } else false
@@ -1150,7 +1162,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 val saleQuantityForProduct =  saleQuantityByProductId[si.product_id] ?: si.quantity
 
                 //// si.on_hold == 1 && stockForProduct <= 1
-                  stockForProduct >=  saleQuantityForProduct
+                stockForProduct >=  saleQuantityForProduct
             }
         } else false
 
@@ -1170,22 +1182,22 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         val enabled = when {
             allZeroStock && !forceReplaceExists -> !isOnHold
             ///// modified
-           hasAnyPositiveUnderstock && !forceReplaceExists ->  !isOnHold
-          //// hasAnyPositiveUnderstock && !forceReplaceExists -> false
+            hasAnyPositiveUnderstock && !forceReplaceExists ->  !isOnHold
+            //// hasAnyPositiveUnderstock && !forceReplaceExists -> false
             else -> anyStockAvailable || !isOnHold || forceReplaceExists
         }
 
-      /*  Log.d(
-            "Replace",
-            "allZeroStock=$allZeroStock, \n" +
-                    "forceReplaceExists=$forceReplaceExists, \n" +
-                    "hasAnyPositiveUnderstock=$hasAnyPositiveUnderstock,\n "+
-                    "anyStockAvailable=$anyStockAvailable, \n"+
-                    " isOnHold=$isOnHold, \n" +
-                      "enabled=$enabled \n"
+        /*  Log.d(
+              "Replace",
+              "allZeroStock=$allZeroStock, \n" +
+                      "forceReplaceExists=$forceReplaceExists, \n" +
+                      "hasAnyPositiveUnderstock=$hasAnyPositiveUnderstock,\n "+
+                      "anyStockAvailable=$anyStockAvailable, \n"+
+                      " isOnHold=$isOnHold, \n" +
+                        "enabled=$enabled \n"
 
 
-        )*/
+          )*/
 
         binding.next.isEnabled = enabled
         binding.nextlayout.isEnabled = enabled
@@ -1200,10 +1212,10 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
             binding.calenderText.setTextColor(getColor(R.color.Red))
         }
 
-       /* Log.d(
-            "ReplaceForce",
-            "updateNextLayoutVisibility -> anyStock=$anyStockAvailable, " + "forceReplaceExists=$forceReplaceExists, isOnHold=$isOnHold, " + "enabled=$enabled"
-        )*/
+        /* Log.d(
+             "ReplaceForce",
+             "updateNextLayoutVisibility -> anyStock=$anyStockAvailable, " + "forceReplaceExists=$forceReplaceExists, isOnHold=$isOnHold, " + "enabled=$enabled"
+         )*/
     }
 
 
@@ -1310,44 +1322,32 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         dialog.setContentView(R.layout.pos_sucess_dialog)
         dialog.setCancelable(false)
         dialog.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
         )
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.setCanceledOnTouchOutside(false)
 
         val confirm = dialog.findViewById<MaterialButton>(R.id.prefer_confirm)
         val logoutMsg = dialog.findViewById<TextView>(R.id.logout_msg)
-        val printreceipt = dialog.findViewById<MaterialButton>(R.id.print_receipt)
+        val print_receipt = dialog.findViewById<MaterialButton>(R.id.print_receipt)
+        print_receipt.isVisible = false
 
-        printreceipt.isVisible = false
-
-        // FIX: Ensure message is never empty
-        val displayMessage = if (msg.isNullOrBlank()) {
-            "Replaced Successfully"
-        } else {
-            msg
-        }
-
-        logoutMsg.text = displayMessage
+        logoutMsg.text = msg
         logoutMsg.textSize = 16F
-        logoutMsg.visibility = View.VISIBLE  // Changed from isVisible = true
-        logoutMsg.setTextColor(getColor(android.R.color.white))
 
         confirm.setOnClickListener {
             dialog.dismiss()
-            val intent = Intent(this@SearchReplaceProductActivity, MPOSDashboardActivity::class.java)
+            val intent =
+                Intent(this@SearchReplaceProductActivity, MPOSDashboardActivity::class.java)
             startActivity(intent)
             finish()
         }
 
-//        printreceipt.setOnClickListener {
+//        print_receipt.setOnClickListener {
 //            printerUtil?.printReturnReceiptData(returnSaleRes)
 //        }
-
         dialog.show()
     }
-
 
     fun dismissKeyboard(view: View) {
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
@@ -1405,7 +1405,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 val saleQuantityForProduct =
                     saleQuantityByProductId[productId] ?: si.quantity
 
-              //  Log.e("ReplaceSaleRequest","availableStockForProduct"+availableStockForProduct.toString())
+                //  Log.e("ReplaceSaleRequest","availableStockForProduct"+availableStockForProduct.toString())
 
                 val wasOnHold = si.on_hold == 1
                 // 🚩 Special case: product was on hold, now stock > 1 → on_hold must be 0
