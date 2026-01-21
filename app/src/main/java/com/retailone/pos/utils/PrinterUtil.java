@@ -40,6 +40,11 @@ import com.retailone.pos.models.PosSalesDetailsModel.SalesItem;
 import com.retailone.pos.models.PrinterModel.ReceiptData;
 import com.retailone.pos.models.ReturnSalesItemModel.ReturnSaleResModel.ReturnSaleRes;
 import com.retailone.pos.models.ReturnSalesItemModel.ReturnSaleResModel.ReturnedItem;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.WriterException;
+import com.google.zxing.common.BitMatrix;
+
 
 import org.jetbrains.annotations.NotNull;
 
@@ -352,7 +357,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setTextSize(20);
             mUsbThermalPrinter.setGray(6);
             mUsbThermalPrinter.setBold(false);
-            mUsbThermalPrinter.addString("*** START OF LEGEAL RECEIPT ***");
+            mUsbThermalPrinter.addString("*** START OF LEGAL RECEIPT ***");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(3);
 
@@ -392,7 +397,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(6);
             //mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getReturned_date(),zone), TSIZE22-7));
             ///mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatReturndate(details.getData().getReturned_date(),zone), TSIZE22-7));
-            mUsbThermalPrinter.addString("DATE:" + padLeft((details.getData().getReturned_date()), TSIZE22-7));
+            mUsbThermalPrinter.addString("DATE:" + details.getData().getReturned_date());
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
 
@@ -767,6 +772,31 @@ public class PrinterUtil {
 
     }*/
 
+    private Bitmap generateQRCodeBitmap(String data, int width, int height) {
+        try {
+            MultiFormatWriter writer = new MultiFormatWriter();
+            BitMatrix bitMatrix = writer.encode(data, BarcodeFormat.QR_CODE, width, height);
+
+            int matrixWidth = bitMatrix.getWidth();
+            int matrixHeight = bitMatrix.getHeight();
+
+            Bitmap bitmap = Bitmap.createBitmap(matrixWidth, matrixHeight, Bitmap.Config.ARGB_8888);
+
+            for (int x = 0; x < matrixWidth; x++) {
+                for (int y = 0; y < matrixHeight; y++) {
+                    bitmap.setPixel(x, y, bitMatrix.get(x, y) ?
+                            android.graphics.Color.BLACK : android.graphics.Color.WHITE);
+                }
+            }
+
+            return bitmap;
+        } catch (WriterException e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+
 
     private void printSaleType(PosSalesDetails details) {
 
@@ -817,40 +847,33 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(6);
 //            mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getPurchase_date_time(),zone), TSIZE22-7));
 //            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.printColumnsString(new String[]{"DATE: ",
+            mUsbThermalPrinter.addString("DATE:" + padLeft(
                     DateTimeFormatting.Companion.formatSaleReturndate(
                             details.getData().getPurchase_date_time(), zone
-                    )
-            }, new int[]{3,6}, new int[]{0,1}, 22);
+                    ), TSIZE22 - 5));
+            mUsbThermalPrinter.printString();
 
 // ADD THESE NEW LINES BELOW DATE
             mUsbThermalPrinter.setGray(6);
 
 // Extract vsdc_reciept data with null safety
-            String mrcNo = "";
-            String rcptSign = "";
-            String sdcId = "";
-            String intrlData = "";
+//            String mrcNo = "";
+//            String rcptSign = "";
+//            String sdcId = "";
+//            String intrlData = "";
+//
+//            if (details.getData().getVsdc_reciept() != null) {
+//                mrcNo = details.getData().getVsdc_reciept().getMrcNo() != null ?
+//                        details.getData().getVsdc_reciept().getMrcNo() : "";
+//                rcptSign = details.getData().getVsdc_reciept().getRcptSign() != null ?
+//                        details.getData().getVsdc_reciept().getRcptSign() : "";
+//                sdcId = details.getData().getVsdc_reciept().getSdcId() != null ?
+//                        details.getData().getVsdc_reciept().getSdcId() : "";
+//                intrlData = details.getData().getVsdc_reciept().getIntrlData() != null ?
+//                        details.getData().getVsdc_reciept().getIntrlData() : "";
+//            }
 
-            if (details.getData().getVsdc_reciept() != null) {
-                mrcNo = details.getData().getVsdc_reciept().getMrcNo() != null ?
-                        details.getData().getVsdc_reciept().getMrcNo() : "";
-                rcptSign = details.getData().getVsdc_reciept().getRcptSign() != null ?
-                        details.getData().getVsdc_reciept().getRcptSign() : "";
-                sdcId = details.getData().getVsdc_reciept().getSdcId() != null ?
-                        details.getData().getVsdc_reciept().getSdcId() : "";
-                intrlData = details.getData().getVsdc_reciept().getIntrlData() != null ?
-                        details.getData().getVsdc_reciept().getIntrlData() : "";
-            }
 
-            mUsbThermalPrinter.addString("MRC NO.: " + mrcNo);
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("SIGN: " + rcptSign);
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("SDCID: " + sdcId);
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("INTERNAL DATA: " + intrlData);
-            mUsbThermalPrinter.printString();
 
 // Continue with walkPaper
             mUsbThermalPrinter.walkPaper(2);
@@ -859,11 +882,6 @@ public class PrinterUtil {
 
 //            mUsbThermalPrinter.walkPaper(2);
 
-            mUsbThermalPrinter.setGray(6);
-//            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getInvoice_id(), TSIZE22-11));
-//            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO: " + details.getData().getInvoice_id());
-            mUsbThermalPrinter.printString();
 
             mUsbThermalPrinter.setGray(6);
 //            mUsbThermalPrinter.addString("BUYER’S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13));
@@ -969,22 +987,86 @@ public class PrinterUtil {
             mUsbThermalPrinter.setTextSize(20);
             String cashAmt = details.getData().getPayment_type().trim().toUpperCase().equals("CASH") ?
                     FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()) : "";
-            mUsbThermalPrinter.addString("CASH:" + padLeft(cashAmt, TSIZE20 - 5));
+            mUsbThermalPrinter.addString("CASH:" + padLeft(cashAmt, TSIZE20 - 4));
             mUsbThermalPrinter.printString();
             String nonCashAmt = details.getData().getPayment_type().trim().toUpperCase().equals("CARD") ||
                     details.getData().getPayment_type().trim().toUpperCase().equals("M-MONEY") ?
                     FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()) : "";
-            mUsbThermalPrinter.addString("M-MONEY:" + padLeft(nonCashAmt, TSIZE20 - 8));
+            mUsbThermalPrinter.addString("M-MONEY:" + padLeft(nonCashAmt, TSIZE20 - 5));
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.setTextSize(20);
+
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setTextSize(22);
+            mUsbThermalPrinter.setBold(false);
+            mUsbThermalPrinter.setGray(6);
             mUsbThermalPrinter.addString("----------------------------------");
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.walkPaper(2);
+            mUsbThermalPrinter.walkPaper(1);
 
-//            mUsbThermalPrinter.setTextSize(24);
-//            mUsbThermalPrinter.addString("Sign/Stamp_____________________");
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.setBold(true);
+            mUsbThermalPrinter.addString("SDC INFORMATION");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
+            mUsbThermalPrinter.setGray(6);
+            mUsbThermalPrinter.setBold(false);
+            mUsbThermalPrinter.setAlgin(0);
+//            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getInvoice_id(), TSIZE22-11));
 //            mUsbThermalPrinter.printString();
-//            mUsbThermalPrinter.walkPaper(4);
+            mUsbThermalPrinter.addString("SDC ID:  SDC0060000828");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("RECEIPT NO: " + details.getData().getInvoice_id());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("MRC NO.:  WIS00003829");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("SALES TYPE CODE:  N00");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("RECEIPT TYPE CODE:  S00");
+            mUsbThermalPrinter.printString();
+
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.addString("RECEIPT SIGNATURE:  ASNPJ44PPM4XDQQD");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("INTERNAL DATA:  RMZB6Q4IPN5QXE2CROPAR5ZYTA");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
+            mUsbThermalPrinter.setAlgin(0);
+            mUsbThermalPrinter.setTextSize(22);
+            mUsbThermalPrinter.addString("----------------------------------");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
+
+// GENERATE AND PRINT QR CODE HERE ⬇️
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+//            mUsbThermalPrinter.walkPaper(2);
+
+// Just the URL - nothing else
+            String qrData = "https://sandboxportal.zra.org.zm/indexInvoiceData?Data=1001987186002ASNPJ44PPM4XDQQD";
+
+// Generate QR code bitmap (200x200 pixels)
+            Bitmap qrBitmap = generateQRCodeBitmap(qrData, 250, 250);
+
+            if (qrBitmap != null) {
+                try {
+                    mUsbThermalPrinter.setGray(6);
+                    mUsbThermalPrinter.printLogo(qrBitmap, false);
+                    mUsbThermalPrinter.walkPaper(2);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    Log.e("PrinterUtil", "Error printing QR code: " + e.getMessage());
+                }
+            }
+// END OF QR CODE PRINTING ⬆️
+
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.setBold(false);
+            mUsbThermalPrinter.addString("THANK YOU!");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
 
             mUsbThermalPrinter.setAlgin(1);
             mUsbThermalPrinter.setLineSpace(3);
@@ -994,6 +1076,9 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(15);
             mUsbThermalPrinter.reset();
+
+
+
 
         } catch (Exception e) {
             e.printStackTrace();

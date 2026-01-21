@@ -365,13 +365,11 @@ package com.retailone.pos.adapter
 import NumberFormatter
 import android.content.Context
 import android.os.Build
-import android.util.Log
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.PopupWindow
 import android.widget.TextView
-import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -384,6 +382,8 @@ import com.retailone.pos.models.ProductInventoryModel.PiResponseModel.Distributi
 import com.retailone.pos.models.ProductInventoryModel.PiResponseModel.InventoryField
 import com.retailone.pos.models.ProductInventoryModel.PiResponseModel.ReturnedItemDetails
 import com.retailone.pos.models.ProductInventoryModel.PiResponseModel.toUiFields
+import java.text.SimpleDateFormat
+import java.util.*
 import kotlin.math.absoluteValue
 
 class PiChildAdapter(
@@ -398,34 +398,14 @@ class PiChildAdapter(
         private const val TYPE_ITEM = 1
     }
 
-    // Build rows: header + items for each pack
-    @RequiresApi(Build.VERSION_CODES.O)
+    // ✅ FIX: Improved date handling for all Android versions
     private val rows: List<PiChildRow> = packList.flatMap { pack ->
-        val stockQty = pack.stock_quatity
+        val stockQty = pack.stock_quatity ?: 0.0
         val header = PiChildRow.Header(pack.batch_no ?: "-", stockQty, pack)
         val children = mutableListOf<PiChildRow.Item>()
 
-        val today = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            java.time.LocalDate.now()
-        } else {
-            // If you need support < O, handle differently
-            null
-        }
-
-        val formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
-
-        val expiryDate = try {
-            if (pack.expiry_date.isNullOrBlank()) null
-            else java.time.LocalDate.parse(pack.expiry_date, formatter)
-        } catch (e: Exception) {
-            null
-        }
-
-        val isExpired = if (today != null && expiryDate != null) {
-            expiryDate.isBefore(today)
-        } else {
-            false
-        }
+        // ✅ FIX: Better date handling that works on all Android versions
+        val isExpired = checkIfExpired(pack.expiry_date)
 
         // 1. Add auto-tagged stock items
         if (stockQty > 0) {
@@ -439,21 +419,10 @@ class PiChildAdapter(
             )
         }
 
-        // 2. Add manual returned_items (e.g. others, excessive_stock, etc.)
+        // 2. Add manual returned_items
         pack.returned_items?.forEach { (status, details: ReturnedItemDetails) ->
-            // Prefer "total_quantity" if present, else sum of all fields
             val qty = details["total_quantity"] ?: details.values.sum()
-
-            //old condition
-
-            //if (!status.equals("Good", ignoreCase = true) && qty > 0) {
-
-            //new condition added by smruti
-           /// if (status.equals("Good", ignoreCase = true) && qty > 0)
-
-            //condition removed only  checking the qty
-
-        if ( qty > 0) {
+            if (qty > 0) {
                 children.add(
                     PiChildRow.Item(
                         status = status,
@@ -464,7 +433,7 @@ class PiChildAdapter(
             }
         }
 
-        // 3. Add good_returned_items (expired/defective/no_sell, etc.)
+        // 3. Add good_returned_items
         pack.good_returned_items?.forEach { (status, details: ReturnedItemDetails) ->
             val qty = details["total_quantity"] ?: details.values.sum()
             if (qty > 0) {
@@ -482,14 +451,35 @@ class PiChildAdapter(
         if (children.isNotEmpty()) listOf(header) + children else emptyList()
     }
 
-    // ViewHolders
+    // ✅ NEW: Date checking function that works on all Android versions
+    private fun checkIfExpired(expiryDateStr: String?): Boolean {
+        if (expiryDateStr.isNullOrBlank()) return false
+
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                // Use Java 8 Time API for newer versions
+                val formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")
+                val expiryDate = java.time.LocalDate.parse(expiryDateStr, formatter)
+                val today = java.time.LocalDate.now()
+                expiryDate.isBefore(today)
+            } else {
+                // Use Calendar for older versions
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                val expiryDate = sdf.parse(expiryDateStr)
+                val today = Calendar.getInstance().time
+                expiryDate?.before(today) ?: false
+            }
+        } catch (e: Exception) {
+            false // If date parsing fails, assume not expired
+        }
+    }
+
     inner class HeaderViewHolder(val binding: HeaderrowlayoutBinding) :
         RecyclerView.ViewHolder(binding.root)
 
     inner class ItemViewHolder(val binding: PiChildItemLayoutBinding) :
         RecyclerView.ViewHolder(binding.root)
 
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun getItemViewType(position: Int): Int {
         return when (rows[position]) {
             is PiChildRow.Header -> TYPE_HEADER
@@ -515,7 +505,6 @@ class PiChildAdapter(
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         when (val row = rows[position]) {
             is PiChildRow.Header -> {
@@ -536,18 +525,17 @@ class PiChildAdapter(
 
                 // LEFT SIDE
                 itemHolder.binding.txtBatchName.text = pack.pack_description ?: "-"
-                itemHolder.binding.txtExpiry.text = pack.expiry_date
+                itemHolder.binding.txtExpiry.text = pack.expiry_date ?: "-"
 
-                // 1. Get ReturnedItemDetails for this status
+                // Get ReturnedItemDetails for this status
                 val details: ReturnedItemDetails? =
                     pack.returned_items?.get(row.status)
                         ?: pack.good_returned_items?.get(row.status)
 
-                // 2. Build dynamic fields list for right RecyclerView
+                // Build dynamic fields list
                 val fieldList: List<InventoryField> = if (details != null) {
-                    details.toUiFields()  // shows ALL keys (total_quantity, total_missing_bottles, future keys, etc.)
+                    details.toUiFields()
                 } else {
-                    // For "Store Stock" / auto rows created from stock_quatity
                     listOf(
                         InventoryField(
                             label = "Quantity",
@@ -556,7 +544,7 @@ class PiChildAdapter(
                     )
                 }
 
-                // 3. Bind inner RecyclerView (rvDetails)
+                // Bind inner RecyclerView
                 itemHolder.binding.rvDetails.apply {
                     if (layoutManager == null) {
                         layoutManager = LinearLayoutManager(
@@ -593,7 +581,7 @@ class PiChildAdapter(
                 itemHolder.binding.viewStatus.backgroundTintList =
                     ContextCompat.getColorStateList(context, badgeColorResId)
 
-                // Popup on badge click (unchanged)
+                // Popup on badge click
                 itemHolder.binding.viewStatus.setOnClickListener { view ->
                     val popupView = LayoutInflater.from(context)
                         .inflate(R.layout.layout_status_popup, null)

@@ -117,8 +117,6 @@ class PiCategoryAdapter(
     val context: Context
 ) : RecyclerView.Adapter<PiCategoryAdapter.PiParentViewHolder>() {
 
-    private var selectedItemPosition = -1
-
     class PiParentViewHolder(val binding: PiCategoryItemLayoutBinding) :
         RecyclerView.ViewHolder(binding.root)
 
@@ -135,17 +133,19 @@ class PiCategoryAdapter(
     override fun onBindViewHolder(holder: PiParentViewHolder, position: Int) {
         val categoryItem = categorylist[position]
 
-        // Filter out products that have all zero values
+        // ✅ FIX: Added good_returned_items to filter logic
         val filteredProducts = categoryItem.products.filter { product ->
             product.distribution_pack_data.any { pack ->
-                val stockQty = pack.stock_quatity   // Double
+                val stockQty = pack.stock_quatity ?: 0.0
 
+                // ✅ Better null-safe handling of returned_items
                 val returnedItemsQty = pack.returned_items
                     ?.values
                     ?.sumOf { detailsMap ->
                         detailsMap["total_quantity"] ?: detailsMap.values.sum()
                     } ?: 0
 
+                // ✅ ADDED: Check good_returned_items
                 val goodReturnedItemsQty = pack.good_returned_items
                     ?.values
                     ?.sumOf { detailsMap ->
@@ -156,14 +156,14 @@ class PiCategoryAdapter(
             }
         }
 
-        // If no products are left after filtering, hide the entire category card
+        // If no products after filtering, hide category
         if (filteredProducts.isEmpty()) {
             holder.binding.root.visibility = View.GONE
             holder.binding.root.layoutParams = RecyclerView.LayoutParams(0, 0)
             return
         }
 
-        // Bind data to views only if products are valid
+        // Bind data
         holder.binding.categoryRcv.apply {
             layoutManager = LinearLayoutManager(
                 holder.itemView.context,
