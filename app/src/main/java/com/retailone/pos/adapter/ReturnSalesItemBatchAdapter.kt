@@ -622,18 +622,22 @@ class ReturnSalesItemBatchAdapter(
 // ---- READ-ONLY totals (uses item.return_quantity) ----
     // ---- READ-ONLY totals (calculateTotalss) ----
     private fun calculateTotalss(holder: StockSearchViewHolder, item: BatchReturnItem) {
-        val qty = item.batch_return_quantity.coerceAtLeast(0)
+        // ✅ Get quantity from sales_items detailed list (same way you get prices)
+        val batchName = batchText(item).trim()
+        val detailedItem = returnitems.firstOrNull()?.sales_items?.firstOrNull { si ->
+            si.id == item.sales_item_id &&
+                    (batchName.isEmpty() || si.batch?.trim()?.equals(batchName, ignoreCase = true) == true)
+        } ?: returnitems.firstOrNull()?.sales_items?.firstOrNull { si ->
+            si.id == item.sales_item_id  // Fallback: match by ID only
+        }
+
+        // ✅ Get quantity from detailedItem first, then fallback to item fields
+        val qty = detailedItem?.quantity?.toInt() ?: item.quantity.toInt()
+            ?: item.return_quantity
+            ?: item.batch_return_quantity
+            ?: item.quantity.toInt()
 
         if (qty > 0) {
-            // ✅ Get CORRECT prices from sales_items (detailed list)
-            val batchName = batchText(item).trim()
-            val detailedItem = returnitems.firstOrNull()?.sales_items?.firstOrNull { si ->
-                si.id == item.sales_item_id &&
-                        (batchName.isEmpty() || si.batch?.trim()?.equals(batchName, ignoreCase = true) == true)
-            } ?: returnitems.firstOrNull()?.sales_items?.firstOrNull { si ->
-                si.id == item.sales_item_id  // Fallback: match by ID only
-            }
-
             val taxExclusivePrice = detailedItem?.tax_exclusive_price
                 ?: item.tax_exclusive_price
                 ?: 0.0
@@ -657,7 +661,7 @@ class ReturnSalesItemBatchAdapter(
 
             // Discount calculation
             val totalDiscountForBatch = discountForBatch(item).coerceAtLeast(0.0)
-            val actualQtySold = item.quantity.takeIf { it > 0.0 } ?: 0.0
+            val actualQtySold = item.quantity.takeIf { it > 0.0 } ?: detailedItem?.quantity ?: 0.0
 
             val discountForThisQty: Double = if (totalDiscountForBatch > 0.0 && actualQtySold > 0.0) {
                 val perUnit = totalDiscountForBatch / actualQtySold
@@ -717,6 +721,7 @@ class ReturnSalesItemBatchAdapter(
             holder.binding.taxfields.text = "(+) Tax @0%"
         }
     }
+
 
     // ---- EDIT totals (calculateTotals) ----
     private fun calculateTotals(holder: StockSearchViewHolder, item: BatchReturnItem) {

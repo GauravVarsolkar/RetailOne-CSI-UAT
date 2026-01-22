@@ -83,6 +83,8 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
     private var isInvoiceAlreadyReplaced: Boolean = false
 
+    private var isHoldAction = false
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -412,17 +414,27 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
         binding.nextlayout.setOnClickListener {
             Log.e("ReplaceSaleRequest", canReplaceFlag.toString())
-            val onHold = if (canReplaceFlag) 0 else 1
-            //val onHold = 1
+
             if (reasonid == -1) {
                 showMessage("Please select any reason for replacement")
                 return@setOnClickListener
             }
+
             val replaceLines = buildReplaceLines()
             if (replaceLines.isEmpty()) {
                 showMessage("Nothing to replace")
                 return@setOnClickListener
             }
+
+            val onHold = if (canReplaceFlag) 0 else 1
+
+            // CHECK BUTTON TEXT to determine if this is HOLD action
+            isHoldAction = (binding.next.text.toString().trim().equals("HOLD", ignoreCase = true))
+
+            Log.e("ReplaceSaleRequest", "Button text: ${binding.next.text}")
+            Log.e("ReplaceSaleRequest", "isHoldAction: $isHoldAction")
+            Log.e("ReplaceSaleRequest", "onHold value: $onHold")
+
             val req = ReplaceSaleReq(
                 sales_id = returnItemData.id,
                 reason_id = reasonid,
@@ -433,10 +445,13 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 return_date_time = getReturnDateTime(),
                 returned_items = replaceLines
             )
-            //Log.e("ReplaceSaleRequest", "Request: $req")
-            //Log.e("ReplaceSaleRequest", "Request: ${Gson().toJson(req)}")
+
+            Log.e("ReplaceSaleRequest", "Request: $req")
+            Log.e("ReplaceSaleRequest", "Request: ${Gson().toJson(req)}")
+
             returnsale_viewmodel.callReplaceSaleApi(req, this@SearchReplaceProductActivity)
         }
+
     }
 
     // -------- Parent toggle: keep Activity-side POSITIONS in sync --------
@@ -1332,7 +1347,14 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         val print_receipt = dialog.findViewById<MaterialButton>(R.id.print_receipt)
         print_receipt.isVisible = false
 
-        logoutMsg.text = msg
+        // Determine message based on action
+        val displayMessage = when {
+            isHoldAction -> "Product On-Hold"
+            !msg.isNullOrBlank() -> msg  // Use API message if available
+            else -> "Items Replaced Successfully"  // Fallback message
+        }
+
+        logoutMsg.text = displayMessage  // CHANGED: Use displayMessage instead of msg
         logoutMsg.textSize = 16F
 
         confirm.setOnClickListener {
@@ -1346,8 +1368,13 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 //        print_receipt.setOnClickListener {
 //            printerUtil?.printReturnReceiptData(returnSaleRes)
 //        }
+
         dialog.show()
+
+        // Reset flag after showing dialog
+        isHoldAction = false  // ADDED: Reset flag
     }
+
 
     fun dismissKeyboard(view: View) {
         val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager

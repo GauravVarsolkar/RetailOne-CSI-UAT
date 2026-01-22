@@ -1,5 +1,7 @@
 package com.retailone.pos.models
 
+import com.google.gson.annotations.SerializedName
+
 data class SalesListResponse(
     val status: Int,
     val message: String?,
@@ -30,7 +32,8 @@ data class SalesData(
     val store_details: StoreDetails?,
     val store_manager_details: StoreManagerDetails?,
     val sales_items: List<SalesItem>,
-    val customer: Customer?
+    val customer: Customer?,
+    val on_hold: Int? = null
 )
 
 data class StoreDetails(
@@ -101,7 +104,8 @@ data class SalesItem(
     val created_at: String,
     val updated_at: String,
     val status: Int,
-    val sales_return_id: String?
+    val sales_return_id: String?,
+    val on_hold: Int? = null
 )
 
 data class Customer(

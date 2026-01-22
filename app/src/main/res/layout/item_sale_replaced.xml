@@ -52,6 +52,21 @@
             android:layout_weight="1"
             android:orientation="vertical"
             android:gravity="end">
+            <!-- ON HOLD Badge -->
+            <TextView
+                android:id="@+id/tvOnHoldBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_on_hold_flag"
+                android:paddingStart="6dp"
+                android:paddingTop="2dp"
+                android:paddingEnd="6dp"
+                android:paddingBottom="2dp"
+                android:text="ON HOLD"
+                android:textColor="@android:color/white"
+                android:textSize="11sp"
+                android:visibility="gone" />
             <TextView
                 android:id="@+id/tvReturnableFlag"
                 android:layout_width="wrap_content"
