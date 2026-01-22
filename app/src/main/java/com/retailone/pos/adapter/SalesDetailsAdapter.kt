@@ -37,10 +37,13 @@ class SalesDetailsAdapter(
 
         val item = salesdetails.sales_items[position]
 
+        // Format total amount
         val formattedPrice = NumberFormatter().formatPrice(
             item.total_amount.toString(),
             localizationData
         )
+
+        // Format tax amount
         val rawTax = item.tax_amount ?: 0.0
         val roundedTaxStr = BigDecimal.valueOf(rawTax)
             .setScale(0, RoundingMode.HALF_UP)
@@ -50,10 +53,8 @@ class SalesDetailsAdapter(
             roundedTaxStr,
             localizationData
         )
-//        val formattedSubTotal = NumberFormatter().formatPrice(
-//            item.sub_total.toString(),
-//            localizationData
-//        )
+
+        // Format subtotal
         val roundedSubTotalStr = BigDecimal(item.sub_total.toString())
             .setScale(0, RoundingMode.HALF_UP)
             .toPlainString()
@@ -62,18 +63,22 @@ class SalesDetailsAdapter(
             roundedSubTotalStr,
             localizationData
         )
-        // 🔹 Discount comes from parent "salesdetails"
-        val discountAmount = salesdetails.discount_amount
-        val formattedDiscount = NumberFormatter().formatPrice(
-            discountAmount.toString(),
+
+        // ✅ Calculate individual item discount: subtotal - total_amount
+        val itemDiscountAmount = item.sub_total - item.total_amount
+
+        val roundedItemDiscount = BigDecimal.valueOf(itemDiscountAmount)
+            .setScale(0, RoundingMode.HALF_UP)
+            .toPlainString()
+
+        val formattedItemDiscount = NumberFormatter().formatPrice(
+            roundedItemDiscount,
             localizationData
         )
 
         holder.binding.apply {
             date.text = item.product.product_name
-            //name.text = item.distribution_pack.product_description
             name.text = item.distribution_pack_name
-            //category.text = "Quantity : " + item.quantity.toString()
             category.text = item.total_quantity.let { FunUtils.DtoString(it) }
 
             tax.text = "(+) Tax @${salesdetails.tax ?: ""}%:   "
@@ -81,11 +86,10 @@ class SalesDetailsAdapter(
             subtotal.text = formattedSubTotal
             totalamount.text = formattedPrice
 
-            // 🔹 Show discount row only if there IS a discount
-            //    If you want to show it once, only on first row, use (position == 0)
-            if (discountAmount > 0.0 && position == 0) {
+            // ✅ Show discount row for each item that has a discount
+            if (itemDiscountAmount > 0.0) {
                 discountRow.isVisible = true
-                discountamount.text = formattedDiscount
+                discountamount.text = formattedItemDiscount
             } else {
                 discountRow.isVisible = false
             }

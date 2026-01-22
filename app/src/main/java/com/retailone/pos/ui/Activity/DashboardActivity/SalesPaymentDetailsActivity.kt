@@ -59,6 +59,15 @@ class SalesPaymentDetailsActivity : AppCompatActivity() {
             if(it.status==1){
                 val salesdata = it.data[0]
 
+                // 🔍 Log the API response to check discount_amount per item
+                salesdata.sales_items.forEachIndexed { index, item ->
+                    Log.d("SalesDetails", "Item $index: ${item.product_name}")
+                    Log.d("SalesDetails", "  Sub Total: ${item.sub_total}")
+                    Log.d("SalesDetails", "  Total: ${item.total_amount}")
+                    // Check if discount_amount exists in the response
+                    Log.d("SalesDetails", "  Raw JSON: $item")
+                }
+
                 val formattedPrice = NumberFormatter().formatPrice(salesdata.grand_total.toString(),localizationData)
                 val sum = salesdata.summary
                 val subtotalValue = (sum?.total_sub_total ?: salesdata.sub_total)
