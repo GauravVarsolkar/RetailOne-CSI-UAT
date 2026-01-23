@@ -471,9 +471,21 @@ class PointOfSaleActivity : AppCompatActivity(), OnDeleteItemClickListener,
                 subtotal.text = NumberFormatter().formatPrice(
                     addtocartres.sub_total.toString(), localizationData
                 )
+                // 🔹 DYNAMIC TAX RATE DISPLAY
+                // Collect unique tax rates from all products
+                val uniqueTaxRates = addtocartres.data
+                    .mapNotNull { it.taxrate }
+                    .distinct()
+                    .sorted()
 
-                // Tax label
-                taxfield.text = "(+) Tax ${addtocartres.tax}"
+                // Build tax label based on number of unique rates
+                val taxLabel = when {
+                    uniqueTaxRates.isEmpty() -> "(+) Tax @0%"
+                    uniqueTaxRates.size == 1 -> "(+) Tax @${uniqueTaxRates[0]}%"
+                    else -> "(+) Tax @${uniqueTaxRates.joinToString(", ")}%"
+                }
+
+                taxfield.text = taxLabel
 
                 // Tax amount (keep paise)
                 taxAmount.text = NumberFormatter().formatPrice(

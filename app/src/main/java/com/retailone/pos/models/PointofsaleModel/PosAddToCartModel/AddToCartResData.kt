@@ -38,6 +38,7 @@ data class AddToCartResData(
     val stock_id: Int,
     val total: Double,
     val tax_amount: String? = null,
+    val taxrate: String? = null,
     val price_inclusive_tax: List<PriceIncTaxItem>? = null
 ) : Parcelable
 
