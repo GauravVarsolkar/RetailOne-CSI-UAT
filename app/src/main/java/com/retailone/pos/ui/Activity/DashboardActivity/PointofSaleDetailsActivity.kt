@@ -167,10 +167,28 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
             subtotal.text = NumberFormatter().formatPrice(
                 posAddToCartRes.sub_total.toString(), localizationData
             )
-            taxfield.text = "(+) Tax ${posAddToCartRes.tax}"
+            // 🔹 DYNAMIC TAX RATE DISPLAY
+// Collect unique tax rates from all products and clean them
+            val uniqueTaxRates = posAddToCartRes.data
+                .mapNotNull { it.taxrate }
+                .map { getTaxString(it) }  // Clean and normalize each tax rate
+                .distinct()
+                .sortedBy { it.toDoubleOrNull() ?: 0.0 }  // Sort numerically
+
+// Build tax label based on number of unique rates
+            val taxLabel = when {
+                uniqueTaxRates.isEmpty() -> "(+) Tax @0%"
+                uniqueTaxRates.size == 1 -> "(+) Tax @${uniqueTaxRates[0]}%"
+                else -> "(+) Tax @${uniqueTaxRates.joinToString(", ")}%"
+            }
+
+            taxfield.text = taxLabel
+
             taxAmount.text = NumberFormatter().formatPrice(
                 posAddToCartRes.tax_amount.toString(), localizationData
             )
+
+
             discountvalue.text = NumberFormatter().formatPrice(
                 posAddToCartRes.discount_amount.toString(), localizationData
             )
@@ -449,7 +467,7 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
                 customer_id = cidx,
                 payment_type = paymentType,
                 sub_total = data.sub_total.toString(),
-                tax = getTaxString(data.tax),
+                tax = buildTaxStringForAPI(data),
                 tax_amount = data.tax_amount,
                 discount_amount = data.discount_amount.toString(),
                 subtotal_after_discount = data.sub_total_after_discount.toString(),
@@ -498,6 +516,23 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
      *  - Filter OUT zero-quantity batches so the API never sees them.
      *  - If after filtering, both merged batch quantity and computed total are 0, skip the item.
      */
+    /**
+     * Get the highest tax rate from all products for API submission
+     */
+    private fun buildTaxStringForAPI(data: PosAddToCartRes): String {
+        val taxRates = data.data
+            .mapNotNull { it.taxrate }
+            .map { getTaxString(it) }
+            .mapNotNull { it.toDoubleOrNull() }
+
+        return if (taxRates.isEmpty()) {
+            "0"
+        } else {
+            val maxTax = taxRates.maxOrNull() ?: 0.0
+            maxTax.toBigDecimal().stripTrailingZeros().toPlainString()
+        }
+    }
+
     private fun buildFinalSalesItems(data: PosAddToCartRes): List<PosSalesItem> {
         val src = data.data ?: return emptyList()
 

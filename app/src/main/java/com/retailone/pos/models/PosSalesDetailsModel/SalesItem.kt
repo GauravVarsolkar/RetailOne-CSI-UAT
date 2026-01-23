@@ -10,7 +10,8 @@ data class SalesItem(
     val quantity: String?,
     val retail_price: String?,
     val tax_inclusive_price: String,
-
+    val discount: Int,
+    val tax: Int,
     // val total_amount: String,
     val total_amount: Double?,
     val whole_sale_price: String?,

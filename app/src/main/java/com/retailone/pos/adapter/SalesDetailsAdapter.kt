@@ -43,6 +43,13 @@ class SalesDetailsAdapter(
             localizationData
         )
 
+        // Format the tax variable (Int)
+        val taxValue = item.tax ?: 0
+        val formattedTax = NumberFormatter().formatPrice(
+            taxValue.toString(),
+            localizationData
+        )
+
         // Format tax amount
         val rawTax = item.tax_amount ?: 0.0
         val roundedTaxStr = BigDecimal.valueOf(rawTax)
@@ -64,15 +71,16 @@ class SalesDetailsAdapter(
             localizationData
         )
 
-        // ✅ Calculate individual item discount: subtotal - total_amount
-        val itemDiscountAmount = item.sub_total - item.total_amount
+        // ✅ Get discount value from backend
+        val discountValue = item.discount ?: 0
 
-        val roundedItemDiscount = BigDecimal.valueOf(itemDiscountAmount)
+        // ✅ Format discount amount
+        val roundedDiscount = BigDecimal.valueOf(discountValue.toDouble())
             .setScale(0, RoundingMode.HALF_UP)
             .toPlainString()
 
-        val formattedItemDiscount = NumberFormatter().formatPrice(
-            roundedItemDiscount,
+        val formattedDiscount = NumberFormatter().formatPrice(
+            roundedDiscount,
             localizationData
         )
 
@@ -81,20 +89,21 @@ class SalesDetailsAdapter(
             name.text = item.distribution_pack_name
             category.text = item.total_quantity.let { FunUtils.DtoString(it) }
 
-            tax.text = "(+) Tax @${salesdetails.tax ?: ""}%:   "
+            tax.text = "(+) Tax @${item.tax ?: 0}%:   "
             taxamount.text = formattedTaxAmount
             subtotal.text = formattedSubTotal
             totalamount.text = formattedPrice
 
-            // ✅ Show discount row for each item that has a discount
-            if (itemDiscountAmount > 0.0) {
+            // ✅ Show discount row if discount exists
+            if (discountValue > 0) {
                 discountRow.isVisible = true
-                discountamount.text = formattedItemDiscount
+                discountamount.text = formattedDiscount
             } else {
                 discountRow.isVisible = false
             }
         }
     }
+
 
     override fun getItemCount(): Int {
         return salesdetails.sales_items.size

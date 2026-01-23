@@ -17,7 +17,8 @@ data class SalesItem(
     val sub_total: Double,
     val total_quantity: Double,
     val updated_at: String,
-
+    val tax: Int,
     val whole_sale_price: Double,
-    val tax_amount: Double
+    val tax_amount: Double,
+    val discount: Int
 )

@@ -12,8 +12,10 @@ data class Data(
     val store_manager_id: String,
     val sub_total: String,
     val subtotal_after_discount: String,
-    val tax: String,
+    val tax: Int,
+    val discount: Int,
     val tax_amount: String,
+    val taxrate: String,
 
     val customer_name: String?,
     val customer_mob_no: String?,
