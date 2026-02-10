@@ -184,8 +184,8 @@ class ReturnSalesItemBatchAdapter(
 
                 calculateTotalss(holder, rowItem)
                 returnReason.setText(rowItem.return_reason ?: "Not Given")
-                taxfields.text =
-                    "(+) Tax @${formatPercent(parseTaxPercent(returnitems.firstOrNull()?.tax))}%"
+                val taxPercentRounded = kotlin.math.round(parseTaxPercent(returnitems.firstOrNull()?.tax)).toInt()
+                taxfields.text = "(+) Tax @$taxPercentRounded%"
             } else {
                 // EDITABLE UI
                 quantityLayout.isVisible = true
@@ -218,7 +218,8 @@ class ReturnSalesItemBatchAdapter(
                 }
 
                 // Tax label
-                taxfield.text = "(+) Tax @$taxDisplay"
+                val taxDisplayRounded = kotlin.math.round(taxDisplay.toDoubleOrNull() ?: 0.0).toInt()
+                taxfield.text = "(+) Tax @$taxDisplayRounded%"
 
                 // ----- Save/Remove state -----
                 val currentList = LocalReturnCartHelper.getCartItems(context)
@@ -871,14 +872,14 @@ class ReturnSalesItemBatchAdapter(
     // -------------- percent utils --------------
     private fun formatTaxForDisplay(raw: Any?): String {
         val s0 = raw?.toString()?.trim().orEmpty()
-        if (s0.isEmpty()) return "0%"
+        if (s0.isEmpty()) return "0"
         val s1 = s0.replace(Regex("[^0-9.,]"), "").replace(',', '.')
-        if (s1.isEmpty() || s1 == ".") return "0%"
+        if (s1.isEmpty() || s1 == ".") return "0"
 
         fun BigDecimal.pretty(): String {
-            val x = this.stripTrailingZeros()
-            val plain = x.toPlainString()
-            return if (plain.endsWith(".0")) plain.dropLast(2) else plain
+            // ✅ Round to nearest integer
+            val rounded = this.setScale(0, RoundingMode.HALF_UP)
+            return rounded.toPlainString()
         }
 
         return try {
@@ -893,11 +894,12 @@ class ReturnSalesItemBatchAdapter(
                     else -> BigDecimal(n).divide(BigDecimal(100))
                 }
             }
-            value.pretty() + "%"
+            value.pretty()  // Returns rounded integer like "18" instead of "18.02"
         } catch (_: Exception) {
-            s1.trimEnd('.') + "%"
+            s1.trimEnd('.')
         }
     }
+
 
     private fun parseTaxPercent(raw: Any?): Double {
         val s0 = raw?.toString()?.trim().orEmpty()
@@ -913,7 +915,7 @@ class ReturnSalesItemBatchAdapter(
     }
 
     private fun formatPercent(p: Double): String {
-        val df = DecimalFormat("#.##")
-        return df.format(p)
+        // ✅ Round to nearest integer
+        return kotlin.math.round(p).toInt().toString()
     }
 }

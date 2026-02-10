@@ -102,7 +102,7 @@ public class PrinterUtil {
 
     String productname = "";
 
-   int numberOfItems = 0;
+    int numberOfItems = 0;
 
 
     PosSalesDetails posSalesDetails;
@@ -165,7 +165,7 @@ public class PrinterUtil {
     public void printReturnReceiptData( ReturnSaleRes _returnSaleRes) {
         printType = "RETURN";
 
-       // Toast.makeText(context, "return print 2", Toast.LENGTH_LONG).show();
+        // Toast.makeText(context, "return print 2", Toast.LENGTH_LONG).show();
 
 
         returnSaleRes = _returnSaleRes;
@@ -380,8 +380,30 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.addString("CREDIT NOTE");
+            //gaurav
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+            mUsbThermalPrinter.setTextSize(24);
+            mUsbThermalPrinter.setGray(6);
+            mUsbThermalPrinter.addString("TIN N0:" +details.getData().getTpin_no());
             mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+            String rcptType = "";
+            if (details.getData() != null && details.getData().getRcptType() != null) {
+                rcptType = details.getData().getRcptType();
+            }else {
+                rcptType = "Proforma";
+            }
+
+            mUsbThermalPrinter.walkPaper(1);
+            mUsbThermalPrinter.addString("Receipt Type: " + rcptType);
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+            mUsbThermalPrinter.addString( "Original Invoice ID: " +details.getData().getReturned_invoice_id());
+            mUsbThermalPrinter.printString();
+
+//            mUsbThermalPrinter.addString("CREDIT NOTE");
+//            mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
 
             mUsbThermalPrinter.reset();
@@ -390,35 +412,45 @@ public class PrinterUtil {
            /* mUsbThermalPrinter.setGray(6);
             mUsbThermalPrinter.addString("VAT NO:" + padLeft(details.getData().getVat_no(), TSIZE22-7));
             mUsbThermalPrinter.printString();*/
-            mUsbThermalPrinter.setGray(6);
-            mUsbThermalPrinter.addString("TIN N0:" + padLeft(details.getData().getTpin_no(), TSIZE22-8));
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.walkPaper(1);
+
             mUsbThermalPrinter.setGray(6);
             //mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getReturned_date(),zone), TSIZE22-7));
             ///mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatReturndate(details.getData().getReturned_date(),zone), TSIZE22-7));
-            mUsbThermalPrinter.addString("DATE:" + details.getData().getReturned_date());
+            mUsbThermalPrinter.addString("DATE:" + details.getData().getReturned_date());  //add
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
 
+//            mUsbThermalPrinter.setGray(6);
+//            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getReturned_invoice_id(), TSIZE22-11));
+//            mUsbThermalPrinter.printString();
             mUsbThermalPrinter.setGray(6);
-            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getReturned_invoice_id(), TSIZE22-11));
+            String buyerName = details.getData() != null && details.getData().getCustomer_name() != null
+                    ? details.getData().getCustomer_name()
+                    : "";
+
+            mUsbThermalPrinter.addString("BUYERâ€™S NAME: " + buyerName);
             mUsbThermalPrinter.printString();
+
             mUsbThermalPrinter.setGray(6);
-            mUsbThermalPrinter.addString("BUYER’S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13));
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.setGray(6);
-            mUsbThermalPrinter.addString("BUYER’S TIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13));
+//            mUsbThermalPrinter.addString("BUYERâ€™S TIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13));
+//            mUsbThermalPrinter.printString();
+
+            String buyerTin = "";
+            if (details.getData() != null && details.getData().getBuyers_tpin() != null) {
+                buyerTin = details.getData().getBuyers_tpin();
+            }
+
+            mUsbThermalPrinter.addString("BUYERâ€™S TIN: " + buyerTin);
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
 
             mUsbThermalPrinter.setGray(6);
             mUsbThermalPrinter.setBold(true);
             mUsbThermalPrinter.setTextSize(22);
-            mUsbThermalPrinter.addString("Description");
+            mUsbThermalPrinter.addString("Description: Qty X Rate");
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.walkPaper(1);
-            mUsbThermalPrinter.addString("Qty X Rate                 Amount");
+//            mUsbThermalPrinter.walkPaper(1);
+            mUsbThermalPrinter.addString("(Inclusive of Tax)          Amount");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.setBold(false);
             mUsbThermalPrinter.addString("----------------------------------");
@@ -441,7 +473,7 @@ public class PrinterUtil {
                 String qtyRate = FunUtils.INSTANCE.DtoString(item.getReturn_quantity()) + " X " + FunUtils.INSTANCE.formatPrintPrice(Double.toString(item.getRetail_price()));
                 String amount = FunUtils.INSTANCE.formatPrintPrice(Double.toString(item.getTotal_returned_amount()));
                 String Line2 = qtyRate + padLeft(amount, TSIZE22 - (qtyRate.length()));
-                mUsbThermalPrinter.addString(Line2);
+                mUsbThermalPrinter.addString(qtyRate);
                 mUsbThermalPrinter.printString();
                 mUsbThermalPrinter.walkPaper(1);
             }
@@ -450,15 +482,21 @@ public class PrinterUtil {
             mUsbThermalPrinter.addString("----------------------------------");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
+            Log.d("Printer", "sbtal=" + details.getData().getSubtal());
+
 
             mUsbThermalPrinter.setTextSize(26);
             mUsbThermalPrinter.setBold(true);
-            mUsbThermalPrinter.addString("TOTAL (" + currency + ") :" + padLeft(FunUtils.INSTANCE.formatPrintPrice(Double.toString(details.getData().getTotal())), TSIZE26 - (("TOTAL (" + currency + ") :").length()) ));
+
+            String label = "SUB-TOTAL (" + currency + ") :";
+            String value = FunUtils.INSTANCE.formatPrintPrice(details.getData().getSubtal());
+
+            int padding = TSIZE26 - label.length();
+
+            mUsbThermalPrinter.addString(label + padLeft(value, padding));
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.setBold(false);
             mUsbThermalPrinter.walkPaper(2);
-
-
             mUsbThermalPrinter.setTextSize(22);
             mUsbThermalPrinter.addString("Items:" + padLeft(Integer.toString(details.getData().getReturned_items().size()), TSIZE22 - 6 ));
             mUsbThermalPrinter.printString();
@@ -479,7 +517,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.walkPaper(1);
 
             mUsbThermalPrinter.setBold(false);
-            mUsbThermalPrinter.setTextSize(20);
+            mUsbThermalPrinter.setTextSize(22);
 //        String cashAmt = details.getData().getPayment_type().trim().toUpperCase().equals("CASH") ?
 //                FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()) : "";
 //        mUsbThermalPrinter.addString("CASH:" + padLeft(cashAmt, TSIZE20 - 5));
@@ -493,6 +531,91 @@ public class PrinterUtil {
             mUsbThermalPrinter.addString("----------------------------------");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
+
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.setBold(true);
+            mUsbThermalPrinter.addString("SDC INFORMATION");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
+            mUsbThermalPrinter.setGray(6);
+            mUsbThermalPrinter.setBold(false);
+            mUsbThermalPrinter.setAlgin(0);
+//            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getInvoice_id(), TSIZE22-11));
+//            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("SDC ID:  " + details.getData().getVsdc_reciept().getSdcId());  //gaurav
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("RECEIPT NO:  " + details.getData().getVsdc_reciept().getRcptNo());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("MRC NO.:  " + details.getData().getVsdc_reciept().getMrcNo());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("SALES TYPE CODE:  " +details.getData().getVsdc_reciept().getSales_type());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("RECEIPT TYPE CODE:  " +details.getData().getVsdc_reciept().getRec_type());
+            mUsbThermalPrinter.printString();
+
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.addString("RECEIPT SIGNATURE:  " + details.getData().getVsdc_reciept().getRcptSign());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.addString("INTERNAL DATA:  " + details.getData().getVsdc_reciept().getIntrlData());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
+            mUsbThermalPrinter.setAlgin(0);
+            mUsbThermalPrinter.setTextSize(22);
+            mUsbThermalPrinter.addString("----------------------------------");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(7);
+
+
+// GENERATE AND PRINT QR CODE HERE â¬‡ï¸
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+//            mUsbThermalPrinter.walkPaper(2);
+
+// Just the URL - nothing else
+            String qrData = details.getData().getVsdc_reciept().getQrCodeUrl();  //gaurav
+
+// Generate QR code bitmap (200x200 pixels)
+            Bitmap qrBitmap = generateQRCodeBitmap(qrData, 250, 250);
+
+            if (qrBitmap != null) {
+                try {
+                    mUsbThermalPrinter.setGray(6);
+                    mUsbThermalPrinter.printLogo(qrBitmap, false);
+                    mUsbThermalPrinter.walkPaper(2);
+
+                    mUsbThermalPrinter.reset();
+                    mUsbThermalPrinter.setAlgin(1);
+                    mUsbThermalPrinter.setBold(false);
+                    mUsbThermalPrinter.setTextSize(22);
+                    mUsbThermalPrinter.addString("THANK YOU!");
+                    mUsbThermalPrinter.printString();
+                    mUsbThermalPrinter.walkPaper(1);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    Log.e("PrinterUtil", "Error printing QR code: " + e.getMessage());
+                }
+            }else {
+                mUsbThermalPrinter.reset();
+                mUsbThermalPrinter.setAlgin(1);
+                mUsbThermalPrinter.setBold(false);
+                mUsbThermalPrinter.setTextSize(22);
+                mUsbThermalPrinter.addString("THANK YOU!");
+                mUsbThermalPrinter.printString();
+                mUsbThermalPrinter.walkPaper(1);
+            }
+// END OF QR CODE PRINTING â¬†ï¸
+
+
+            mUsbThermalPrinter.setAlgin(1);
+            mUsbThermalPrinter.setLineSpace(3);
+            mUsbThermalPrinter.setTextSize(20);
+
+            mUsbThermalPrinter.addString("*** END ***");
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(15);
+            mUsbThermalPrinter.reset();
 
 //            mUsbThermalPrinter.setTextSize(24);
 //            mUsbThermalPrinter.addString("Sign/Stamp_____________________");
@@ -529,7 +652,7 @@ public class PrinterUtil {
         }
     }
 
-/// for debug invoice print
+    /// for debug invoice print
    /* private void printReturnType(ReturnSaleRes   details) {
 
         try {
@@ -553,10 +676,10 @@ public class PrinterUtil {
 
             printStr = "RECEIPT NO:" + padLeft(details.getData().getReturned_invoice_id(), TSIZE22-11);
             Log.d("Line 1", printStr);
-            printStr = "BUYER’S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13);
+            printStr = "BUYERâ€™S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13);
             Log.d("Line 1", printStr);
 
-            printStr = "BUYER’S TPIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13);
+            printStr = "BUYERâ€™S TPIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13);
             Log.d("Line 1", printStr);
 
             printStr = "Description";
@@ -679,10 +802,10 @@ public class PrinterUtil {
 
             printStr = "RECEIPT NO:" + padLeft(details.getData().getInvoice_id(), TSIZE22-11);
             Log.d("Line 1", printStr);
-            printStr = "BUYER’S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13);
+            printStr = "BUYERâ€™S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13);
             Log.d("Line 1", printStr);
 
-            printStr = "BUYER’S TPIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13);
+            printStr = "BUYERâ€™S TPIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13);
             Log.d("Line 1", printStr);
 
             printStr = "Description";
@@ -808,7 +931,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setTextSize(20);
             mUsbThermalPrinter.setGray(6);
             mUsbThermalPrinter.setBold(false);
-            mUsbThermalPrinter.addString("*** START OF LEGEAL RECEIPT ***");
+            mUsbThermalPrinter.addString("*** START OF LEGAL RECEIPT ***");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(3);
 
@@ -831,6 +954,26 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(2);
 
+            //gaurav
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+            mUsbThermalPrinter.setTextSize(24);
+            mUsbThermalPrinter.setGray(6);
+
+            mUsbThermalPrinter.addString("TIN NO:" +details.getData().getTpin_no());
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+            String rcptType = "";
+            if (details.getData() != null && details.getData().getRcptType() != null) {
+                rcptType = details.getData().getRcptType();
+            }else {
+                rcptType = "Proforma";
+            }
+
+            mUsbThermalPrinter.addString("Receipt Type: " + rcptType);
+            mUsbThermalPrinter.printString();
+            mUsbThermalPrinter.walkPaper(1);
+
 
             mUsbThermalPrinter.reset();
             mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_LEFT);
@@ -840,9 +983,7 @@ public class PrinterUtil {
 //            mUsbThermalPrinter.setGray(6);
 //            mUsbThermalPrinter.addString("VAT NO:" + padLeft(details.getData().getVat_no(), TSIZE22-7));
 //            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.setGray(6);
-            mUsbThermalPrinter.addString("TIN N0:" + padLeft(details.getData().getTpin_no(), TSIZE22-8));
-            mUsbThermalPrinter.printString();
+
             mUsbThermalPrinter.walkPaper(2);
             mUsbThermalPrinter.setGray(6);
 //            mUsbThermalPrinter.addString("DATE:" + padLeft(DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getPurchase_date_time(),zone), TSIZE22-7));
@@ -884,17 +1025,17 @@ public class PrinterUtil {
 
 
             mUsbThermalPrinter.setGray(6);
-//            mUsbThermalPrinter.addString("BUYER’S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13));
+//            mUsbThermalPrinter.addString("BUYERâ€™S NAME:" + padLeft(details.getData() != null && details.getData().getCustomer_name() != null ? details.getData().getCustomer_name() : "", TSIZE22-13));
 //            mUsbThermalPrinter.printString();
             String buyerName = details.getData() != null && details.getData().getCustomer_name() != null
                     ? details.getData().getCustomer_name()
                     : "";
 
-            mUsbThermalPrinter.addString("BUYER’S NAME: " + buyerName);
+            mUsbThermalPrinter.addString("BUYER'S NAME: " + buyerName);
             mUsbThermalPrinter.printString();
 
             mUsbThermalPrinter.setGray(6);
-//            mUsbThermalPrinter.addString("BUYER’S TIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13));
+//            mUsbThermalPrinter.addString("BUYERâ€™S TIN:" + padLeft(details.getData().getBuyers_tpin(), TSIZE22-13));
 //            mUsbThermalPrinter.printString();
 
             String buyerTin = "";
@@ -902,7 +1043,15 @@ public class PrinterUtil {
                 buyerTin = details.getData().getBuyers_tpin();
             }
 
-            mUsbThermalPrinter.addString("BUYER’S TIN: " + buyerTin);
+            mUsbThermalPrinter.addString("BUYER'S TIN: " + buyerTin);
+            mUsbThermalPrinter.printString();
+
+            String buyerContact = "";
+            if (details.getData() != null && details.getData().getCustomer_mob_no() != null) {
+                buyerContact = details.getData().getCustomer_mob_no();
+            }
+
+            mUsbThermalPrinter.addString("BUYER'S Contact No.: " + buyerContact);
             mUsbThermalPrinter.printString();
 
             mUsbThermalPrinter.walkPaper(2);
@@ -924,7 +1073,7 @@ public class PrinterUtil {
                 productname = item.getProduct_name();
                 numberOfItems++;
                 if (productname.toLowerCase().startsWith("bulk oil") ){
-                  looseOil = true;
+                    looseOil = true;
                 }else {
                     looseOil = false;
                 }
@@ -939,7 +1088,7 @@ public class PrinterUtil {
                 String qtyRate = FunUtils.INSTANCE.DtoString(Double.parseDouble(item.getQuantity())) + " (" + item.getUom()+ ") X " + FunUtils.INSTANCE.formatPrintPrice(item.getTax_inclusive_price());
                 String amount = FunUtils.INSTANCE.formatPrintPrice(Double.toString(item.getTotal_amount()));
                 String Line2 = qtyRate + padLeft(amount, TSIZE22 - (qtyRate.length()));
-                mUsbThermalPrinter.addString(Line2);
+                mUsbThermalPrinter.addString(qtyRate);  //GAURAV
                 mUsbThermalPrinter.printString();
                 mUsbThermalPrinter.walkPaper(1);
             }
@@ -951,10 +1100,10 @@ public class PrinterUtil {
 
             mUsbThermalPrinter.setTextSize(26);
             mUsbThermalPrinter.setBold(true);
-          //  mUsbThermalPrinter.addString("SUB TOTAL (" + currency + ") :" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getSub_total()), TSIZE26 - (("TOTAL (" + currency + ") :").length()) ));
+            //  mUsbThermalPrinter.addString("SUB TOTAL (" + currency + ") :" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getSub_total()), TSIZE26 - (("TOTAL (" + currency + ") :").length()) ));
             String label = "SUB-TOTAL(" + currency + "):";
             String value = FunUtils.INSTANCE.formatPrintPrice(details.getData().getSub_total());
-         // Right align the value using padLeft correctly
+            // Right align the value using padLeft correctly
             int padding = TSIZE26 - label.length();
             mUsbThermalPrinter.addString(label + padLeft(value, padding));
             mUsbThermalPrinter.printString();
@@ -1014,21 +1163,21 @@ public class PrinterUtil {
             mUsbThermalPrinter.setAlgin(0);
 //            mUsbThermalPrinter.addString("SDC ID/RECEIPT NO:" + padLeft(details.getData().getInvoice_id(), TSIZE22-11));
 //            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("SDC ID:  SDC0060000828");
+            mUsbThermalPrinter.addString("SDC ID:  " + details.getData().getVsdc_reciept().getSdcId());  //gaurav
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("RECEIPT NO: " + details.getData().getInvoice_id());
+            mUsbThermalPrinter.addString("RECEIPT NO:  " + details.getData().getInvoice_id());
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("MRC NO.:  WIS00003829");
+            mUsbThermalPrinter.addString("MRC NO.:  " + details.getData().getVsdc_reciept().getMrcNo());
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("SALES TYPE CODE:  N00");
+            mUsbThermalPrinter.addString("SALES TYPE CODE:  " +details.getData().getVsdc_reciept().getSales_type());
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("RECEIPT TYPE CODE:  S00");
+            mUsbThermalPrinter.addString("RECEIPT TYPE CODE:  " +details.getData().getVsdc_reciept().getRec_type());
             mUsbThermalPrinter.printString();
 
             mUsbThermalPrinter.setAlgin(1);
-            mUsbThermalPrinter.addString("RECEIPT SIGNATURE:  ASNPJ44PPM4XDQQD");
+            mUsbThermalPrinter.addString("RECEIPT SIGNATURE:  " + details.getData().getVsdc_reciept().getRcptSign());
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.addString("INTERNAL DATA:  RMZB6Q4IPN5QXE2CROPAR5ZYTA");
+            mUsbThermalPrinter.addString("INTERNAL DATA:  " + details.getData().getVsdc_reciept().getIntrlData());
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
@@ -1036,39 +1185,74 @@ public class PrinterUtil {
             mUsbThermalPrinter.setTextSize(22);
             mUsbThermalPrinter.addString("----------------------------------");
             mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.walkPaper(1);
+            mUsbThermalPrinter.walkPaper(3);
 
 
 // GENERATE AND PRINT QR CODE HERE ⬇️
-            mUsbThermalPrinter.reset();
-            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
-//            mUsbThermalPrinter.walkPaper(2);
+            try {
+                // Add null checks for vsdc_reciept and qrCodeUrl
+                if (details.getData().getVsdc_reciept() != null &&
+                        details.getData().getVsdc_reciept().getQrCodeUrl() != null &&
+                        !details.getData().getVsdc_reciept().getQrCodeUrl().isEmpty()) {
 
-// Just the URL - nothing else
-            String qrData = "https://sandboxportal.zra.org.zm/indexInvoiceData?Data=1001987186002ASNPJ44PPM4XDQQD";
+                    mUsbThermalPrinter.reset();
+                    mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
 
-// Generate QR code bitmap (200x200 pixels)
-            Bitmap qrBitmap = generateQRCodeBitmap(qrData, 250, 250);
+                    String qrData = details.getData().getVsdc_reciept().getQrCodeUrl();
 
-            if (qrBitmap != null) {
-                try {
-                    mUsbThermalPrinter.setGray(6);
-                    mUsbThermalPrinter.printLogo(qrBitmap, false);
-                    mUsbThermalPrinter.walkPaper(2);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                    Log.e("PrinterUtil", "Error printing QR code: " + e.getMessage());
+                    // Generate QR code bitmap (250x250 pixels)
+                    Bitmap qrBitmap = generateQRCodeBitmap(qrData, 250, 250);
+
+                    if (qrBitmap != null) {
+                        try {
+                            mUsbThermalPrinter.setGray(6);
+                            mUsbThermalPrinter.printLogo(qrBitmap, false);
+                            mUsbThermalPrinter.walkPaper(2);
+                        } catch (Exception e) {
+                            e.printStackTrace();
+                            Log.e("PrinterUtil", "Error printing QR code: " + e.getMessage());
+                        }
+                    } else {
+                        Log.w("PrinterUtil", "QR code bitmap is null");
+                    }
+                } else {
+                    Log.w("PrinterUtil", "No QR code URL available - skipping QR code");
                 }
+            } catch (Exception e) {
+                e.printStackTrace();
+                Log.e("PrinterUtil", "Exception in QR code section: " + e.getMessage());
             }
 // END OF QR CODE PRINTING ⬆️
 
-            mUsbThermalPrinter.setAlgin(1);
+// ✅ IMPORTANT: Reset printer state after QR code attempt
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+            mUsbThermalPrinter.setTextSize(22);
             mUsbThermalPrinter.setBold(false);
+            mUsbThermalPrinter.setGray(6);
+
+// Now print THANK YOU
             mUsbThermalPrinter.addString("THANK YOU!");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.setAlgin(1);
+            // ✅ Check by receipt type code
+            if (rcptType.equalsIgnoreCase("P") ||
+                    rcptType.equalsIgnoreCase("T") ||
+                    rcptType.equalsIgnoreCase("C") ||
+                    rcptType.equalsIgnoreCase("Proforma") ||
+                    rcptType.equalsIgnoreCase("Training") ||
+                    rcptType.equalsIgnoreCase("Copy")) {
+
+                mUsbThermalPrinter.setBold(true);
+                mUsbThermalPrinter.setTextSize(22);
+                mUsbThermalPrinter.addString("WARNING: This is not an Official Invoice");
+                mUsbThermalPrinter.printString();
+                mUsbThermalPrinter.walkPaper(1);
+                mUsbThermalPrinter.setBold(false);
+            }
+
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
             mUsbThermalPrinter.setLineSpace(3);
             mUsbThermalPrinter.setTextSize(20);
 
@@ -1076,6 +1260,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(15);
             mUsbThermalPrinter.reset();
+
 
 
 
@@ -1344,10 +1529,10 @@ public class PrinterUtil {
 //                mUsbThermalPrinter.printString();
 //
 //
-////                String[] colsTestArr = {"Column1", "Column2", "Column3"};
-//////                int[] colsWidthArr = {100, 200, 150};
-//////                int[] colsAlign = {1, 2, 3}; // Example alignment values
-//////                int colsTextSize = 12;
+    ////                String[] colsTestArr = {"Column1", "Column2", "Column3"};
+    //////                int[] colsWidthArr = {100, 200, 150};
+    //////                int[] colsAlign = {1, 2, 3}; // Example alignment values
+    //////                int colsTextSize = 12;
 //
 //                // Calling the method
 //               // mUsbThermalPrinter.addColumnsString(colsTestArr, colsWidthArr, colsAlign, colsTextSize);
@@ -1392,9 +1577,9 @@ public class PrinterUtil {
         StringBuilder printContent = new StringBuilder();
         printContent.append("\n             RetailOne\n")
                 .append("---------------------------\n")
-                .append("Date：2015-01-01 16:18:20\n")
-                .append("invoice：12378945664\n")
-                .append("id：1001000000000529142\n")
+                .append("Dateï¼š2015-01-01 16:18:20\n")
+                .append("invoiceï¼š12378945664\n")
+                .append("idï¼š1001000000000529142\n")
                 .append("---------------------------\n")
                 .append("    item        quantity   Price  total\n");
 
@@ -1406,11 +1591,11 @@ public class PrinterUtil {
         }
 
         printContent.append("----------------------------\n")
-                .append(String.format(" tax：%10.2f\n", 1000.00))
+                .append(String.format(" taxï¼š%10.2f\n", 1000.00))
                 .append("----------------------------\n")
-                .append(String.format("paid：%10.2f\n", 10000.00))
-                .append(String.format("tender：%10.2f\n", 1000.00))
-                .append(String.format("paid：%10.2f\n", 9000.00))
+                .append(String.format("paidï¼š%10.2f\n", 10000.00))
+                .append(String.format("tenderï¼š%10.2f\n", 1000.00))
+                .append(String.format("paidï¼š%10.2f\n", 9000.00))
                 .append("----------------------------\n")
                 .append(" Thanks for shopping with us\n")
                 .append("tel :1111111111\n");
@@ -1872,17 +2057,17 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(false);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"VAT NO：",details.getData().getVat_no(),}, new int[]{3,6}, new int[]{0,1}, 22);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TPIN NO：",details.getData().getTpin_no(),}, new int[]{3,6}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"VAT NOï¼š",details.getData().getVat_no(),}, new int[]{3,6}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TPIN NOï¼š",details.getData().getTpin_no(),}, new int[]{3,6}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.printColumnsString(new String[]{"DATE：",DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getReturned_date(),zone),}, new int[]{3,6}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"DATEï¼š",DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getReturned_date(),zone),}, new int[]{3,6}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(2);
-            mUsbThermalPrinter.printColumnsString(new String[]{"Credit Note No：",details.getData().getReturned_invoice_id(),}, new int[]{5,5}, new int[]{0,1}, 22);
-            mUsbThermalPrinter.printColumnsString(new String[]{"BUYER’S NAME：",details.getData().getCustomer_name(),}, new int[]{5,5}, new int[]{0,1}, 22);
-            mUsbThermalPrinter.printColumnsString(new String[]{"BUYER’S TPIN：",details.getData().getBuyers_tpin(),}, new int[]{5,5}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"Credit Note Noï¼š",details.getData().getReturned_invoice_id(),}, new int[]{5,5}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"BUYERâ€™S NAMEï¼š",details.getData().getCustomer_name(),}, new int[]{5,5}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"BUYERâ€™S TPINï¼š",details.getData().getBuyers_tpin(),}, new int[]{5,5}, new int[]{0,1}, 22);
             mUsbThermalPrinter.walkPaper(2);
 
 
@@ -1930,7 +2115,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL ("+currency+") ：",FunUtils.INSTANCE.formatPrintPrice(Double.toString(details.getData().getTotal())),}, new int[]{6,3}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL ("+currency+") ï¼š",FunUtils.INSTANCE.formatPrintPrice(Double.toString(details.getData().getTotal())),}, new int[]{6,3}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -1940,7 +2125,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(false);
             //mUsbThermalPrinter.walkPaper(1);
-            mUsbThermalPrinter.printColumnsString(new String[]{"Items：",Integer.toString(details.getData().getReturned_items().size())}, new int[]{6,3}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"Itemsï¼š",Integer.toString(details.getData().getReturned_items().size())}, new int[]{6,3}, new int[]{0,1}, 22);
 
 
             mUsbThermalPrinter.addString("----------------------------");
@@ -1948,7 +2133,7 @@ public class PrinterUtil {
 
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.printColumnsString(new String[]{"TAX EX：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_ex())}, new int[]{6,3}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TAX EXï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_ex())}, new int[]{6,3}, new int[]{0,1}, 22);
             mUsbThermalPrinter.walkPaper(1);
 
             mUsbThermalPrinter.printColumnsString(new String[]{"TAX VAT@"+details.getData().getTax()+"% ",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount())}, new int[]{6,3}, new int[]{0,1}, 22);
@@ -1963,7 +2148,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL VAT：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()),}, new int[]{6,3}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL VATï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()),}, new int[]{6,3}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -1984,7 +2169,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"PAYABLE：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()),}, new int[]{6,3}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"PAYABLEï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()),}, new int[]{6,3}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -2098,17 +2283,17 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(false);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"VAT NO：",details.getData().getVat_no(),}, new int[]{3,6}, new int[]{0,1}, 20);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TPIN NO：",details.getData().getTpin_no(),}, new int[]{3,6}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"VAT NOï¼š",details.getData().getVat_no(),}, new int[]{3,6}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TPIN NOï¼š",details.getData().getTpin_no(),}, new int[]{3,6}, new int[]{0,1}, 20);
 
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.printColumnsString(new String[]{"DATE：",DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getPurchase_date_time(),zone),}, new int[]{3,6}, new int[]{0,1}, 22);
+            mUsbThermalPrinter.printColumnsString(new String[]{"DATEï¼š",DateTimeFormatting.Companion.formatSaleReturndate(details.getData().getPurchase_date_time(),zone),}, new int[]{3,6}, new int[]{0,1}, 22);
 
             mUsbThermalPrinter.walkPaper(2);
-            mUsbThermalPrinter.printColumnsString(new String[]{"RECEIPT NO：",details.getData().getInvoice_id(),}, new int[]{5,5}, new int[]{0,1}, 20);
-            mUsbThermalPrinter.printColumnsString(new String[]{"BUYER’S NAME：",details.getData().getCustomer_name(),}, new int[]{5,5}, new int[]{0,1}, 20);
-            mUsbThermalPrinter.printColumnsString(new String[]{"BUYER’S TPIN：",details.getData().getBuyers_tpin(),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"RECEIPT NOï¼š",details.getData().getInvoice_id(),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"BUYERâ€™S NAMEï¼š",details.getData().getCustomer_name(),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"BUYERâ€™S TPINï¼š",details.getData().getBuyers_tpin(),}, new int[]{5,5}, new int[]{0,1}, 20);
             mUsbThermalPrinter.walkPaper(2);
 
 
@@ -2156,7 +2341,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL ("+currency+") ：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getSub_total()),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL ("+currency+") ï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getSub_total()),}, new int[]{5,5}, new int[]{0,1}, 20);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -2166,7 +2351,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(false);
             //mUsbThermalPrinter.walkPaper(1);
-            mUsbThermalPrinter.printColumnsString(new String[]{"Items：",Integer.toString(details.getData().getSalesItem().size())}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"Itemsï¼š",Integer.toString(details.getData().getSalesItem().size())}, new int[]{5,5}, new int[]{0,1}, 20);
 
 
             mUsbThermalPrinter.addString("----------------------------");
@@ -2174,7 +2359,7 @@ public class PrinterUtil {
 
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.printColumnsString(new String[]{"TAX EX：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_ex())}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TAX EXï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_ex())}, new int[]{5,5}, new int[]{0,1}, 20);
             mUsbThermalPrinter.walkPaper(1);
 
             mUsbThermalPrinter.printColumnsString(new String[]{"TAX VAT@"+details.getData().getTax()+"% ",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount())}, new int[]{5,5}, new int[]{0,1}, 20);
@@ -2189,7 +2374,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL VAT：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"TOTAL VATï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()),}, new int[]{5,5}, new int[]{0,1}, 20);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -2210,7 +2395,7 @@ public class PrinterUtil {
             mUsbThermalPrinter.setGray(4);
             mUsbThermalPrinter.setBold(true);
             // mUsbThermalPrinter.setItalic(true);
-            mUsbThermalPrinter.printColumnsString(new String[]{"PAYABLE：",FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()),}, new int[]{5,5}, new int[]{0,1}, 20);
+            mUsbThermalPrinter.printColumnsString(new String[]{"PAYABLEï¼š",FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()),}, new int[]{5,5}, new int[]{0,1}, 20);
 
             mUsbThermalPrinter.walkPaper(1);
 
@@ -2225,9 +2410,9 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
-            mUsbThermalPrinter.printColumnsString(new String[]{"CASH：",details.getData().getPayment_type().trim().toUpperCase().equals("CASH") ?
+            mUsbThermalPrinter.printColumnsString(new String[]{"CASHï¼š",details.getData().getPayment_type().trim().toUpperCase().equals("CASH") ?
                     FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()) : "XXX"}, new int[]{5,5}, new int[]{0,1}, 20);
-            mUsbThermalPrinter.printColumnsString(new String[]{"CARD/M-MONEY：",
+            mUsbThermalPrinter.printColumnsString(new String[]{"CARD/M-MONEYï¼š",
                     details.getData().getPayment_type().trim().toUpperCase().equals("CARD") ||
                             details.getData().getPayment_type().trim().toUpperCase().equals("M-MONEY") ?
                             FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()) : "xxx"}, new int[]{5,5}, new int[]{0,1}, 20);
@@ -2580,9 +2765,9 @@ public class PrinterUtil {
         StringBuilder printContent = new StringBuilder();
         printContent.append("\n             RetailOne\n")
                 .append("---------------------------\n")
-                .append("Date：2015-01-01 16:18:20\n")
-                .append("invoice：12378945664\n")
-                .append("id：1001000000000529142\n")
+                .append("Dateï¼š2015-01-01 16:18:20\n")
+                .append("invoiceï¼š12378945664\n")
+                .append("idï¼š1001000000000529142\n")
                 .append("---------------------------\n")
                 .append("    item        quantity   Price  total\n");
 
@@ -2594,11 +2779,11 @@ public class PrinterUtil {
         }
 
         printContent.append("----------------------------\n")
-                .append(String.format(" tax：%10.2f\n", 1000.00))
+                .append(String.format(" taxï¼š%10.2f\n", 1000.00))
                 .append("----------------------------\n")
-                .append(String.format("paid：%10.2f\n", 10000.00))
-                .append(String.format("tender：%10.2f\n", 1000.00))
-                .append(String.format("paid：%10.2f\n", 9000.00))
+                .append(String.format("paidï¼š%10.2f\n", 10000.00))
+                .append(String.format("tenderï¼š%10.2f\n", 1000.00))
+                .append(String.format("paidï¼š%10.2f\n", 9000.00))
                 .append("----------------------------\n")
                 .append(" Thanks for shopping with us\n")
                 .append("tel :1111111111\n");

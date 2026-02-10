@@ -4,6 +4,7 @@ package com.retailone.pos.models.ReplaceModel
 
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import com.retailone.pos.models.PosSalesDetailsModel.VsdcReceipt
 import com.retailone.pos.models.ReturnSalesItemModel.ReturnSaleResModel.Data
 import com.retailone.pos.models.ReturnSalesItemModel.ReturnSaleResModel.ReturnSaleRes
 import com.retailone.pos.models.ReturnSalesItemModel.ReturnSaleResModel.Store
@@ -79,9 +80,25 @@ object ReturnSaleResMapper {
         receipt_no = null,
         internal_data = null,
         receipt_sign = null,
-        returned_date = null,          // <- keep nullable; API often omits it
+        returned_date = null, // <- keep nullable; API often omits it
         customer_name = null,
-        customer_mob_no = null
+        customer_mob_no = null,
+        rcptType = "",
+        subtal = "",
+        vsdc_reciept = VsdcReceipt(
+            rcptNo = 0,
+            intrlData = "",
+            rcptSign = "",
+            totRcptNo = "",
+            vsdcRcptPbctDate = "",
+            sdcId = "",
+            mrcNo = "",
+            qrCodeUrl = "",
+            store_id = 0,
+            sales_id = 0,
+            sales_type = "",
+            rec_type = "",
+            created_at = ""
+        )
     )
 }
-

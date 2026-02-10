@@ -156,6 +156,12 @@ class ReturnSalesDetailsViewmodel : ViewModel() {
 
                 override fun onFailure(call: Call<SalesListResponse>, t: Throwable) {
                     Log.e("SalesListAPI", "Error: ${t.localizedMessage}", t)
+
+                    // ✅ ADD THIS LINE - Post empty response so UI updates
+                    salesListLiveData.postValue(
+                        SalesListResponse(status = 0, message = "Error", data = emptyList())
+                    )
+
                     loading.postValue(
                         ProgressData(
                             isProgress = false,
@@ -164,6 +170,7 @@ class ReturnSalesDetailsViewmodel : ViewModel() {
                         )
                     )
                 }
+
             })
     }
 

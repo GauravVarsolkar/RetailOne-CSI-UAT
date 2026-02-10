@@ -29,5 +29,7 @@ data class Data(
     val internal_data: String,
     val receipt_sign: String,
     val receipt_no: String,
-    val vsdc_reciept: VsdcReceipt?
+    val rcptType: String,
+    val vsdc_reciept: VsdcReceipt?,
+    val trxn_code: String
 )

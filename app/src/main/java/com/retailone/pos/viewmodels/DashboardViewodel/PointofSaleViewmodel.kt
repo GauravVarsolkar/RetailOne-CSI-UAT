@@ -22,6 +22,7 @@ import com.retailone.pos.models.PointofsaleModel.SearchStroreProModel.SearchStor
 import com.retailone.pos.models.PointofsaleModel.SearchStroreProModel.SearchStoreProRes
 import com.retailone.pos.models.PointofsaleModel.toPatchedJson
 import com.retailone.pos.models.PosSalesDetailsModel.PosSalesDetails
+import com.retailone.pos.models.PosSalesDetailsModel.ReceiptTypeResponse
 import com.retailone.pos.models.ProgressModel.ProgressData
 import com.retailone.pos.network.ApiClient
 import com.retailone.pos.network.SingleLiveEvent
@@ -71,6 +72,10 @@ class PointofSaleViewmodel: ViewModel() {
     fun updateCustomerData(customerData: getCustomerRes) {
         get_customerdata.value = customerData
     }
+
+    private val receiptTypeData = MutableLiveData<ReceiptTypeResponse>()
+    val receiptTypeLiveData: LiveData<ReceiptTypeResponse>
+        get() = receiptTypeData
 
 
 
@@ -386,5 +391,48 @@ class PointofSaleViewmodel: ViewModel() {
                 }
             })
     }
+    fun callGetReceiptTypesApi(context: Context) {
+        loading.postValue(ProgressData(isProgress = true))
+
+        Log.d("ReceiptType_API", "Fetching receipt types...")
+
+        ApiClient().getApiService(context).getReceiptTypes()
+            .enqueue(object : Callback<ReceiptTypeResponse> {
+                override fun onResponse(
+                    call: Call<ReceiptTypeResponse>,
+                    response: Response<ReceiptTypeResponse>
+                ) {
+                    Log.d("ReceiptType_API", "Status Code: ${response.code()}")
+                    Log.d("ReceiptType_API", "Response: ${Gson().toJson(response.body())}")
+
+                    if (response.isSuccessful && response.body() != null) {
+                        receiptTypeData.postValue(response.body())
+                        loading.postValue(ProgressData(isProgress = false))
+                    } else {
+                        val errorBody = response.errorBody()?.string()
+                        Log.e("ReceiptType_API", "Error Body: $errorBody")
+                        loading.postValue(
+                            ProgressData(
+                                isProgress = false,
+                                isMessage = true,
+                                message = "Failed to load receipt types"
+                            )
+                        )
+                    }
+                }
+
+                override fun onFailure(call: Call<ReceiptTypeResponse>, t: Throwable) {
+                    Log.e("ReceiptType_API", "Failure: ${t.localizedMessage}")
+                    loading.postValue(
+                        ProgressData(
+                            isProgress = false,
+                            isMessage = true,
+                            message = "Network error: ${t.localizedMessage}"
+                        )
+                    )
+                }
+            })
+    }
+
 
 }

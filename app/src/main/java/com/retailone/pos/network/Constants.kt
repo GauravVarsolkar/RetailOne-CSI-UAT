@@ -44,14 +44,14 @@ object Constants {
 //    const val BASE_URL = "http://zra.ahirentals.com/api/"
 //    const val IMAGE_URL = "http://zra.ahirentals.com/"
     //rra
-//    const val BASE_URL = "https://rra.ahirentals.com/api/"
-//    const val IMAGE_URL = "https://rra.ahirentals.com/"
+    const val BASE_URL = "https://rra.ahirentals.com/api/"
+    const val IMAGE_URL = "https://rra.ahirentals.com/"
     //csiuat//work
 //   const val BASE_URL = "https://csiuat.ahirentals.com/api/"
 //   const val IMAGE_URL = "https://csiuat.ahirentals.com/"
 
-    const val BASE_URL = "https://retail-preprod.mountmerugroup.com/api/"
-    const val IMAGE_URL = "https://retail-preprod.mountmerugroup.com/"
+//    const val BASE_URL = "https://retail-preprod.mountmerugroup.com/api/"
+//    const val IMAGE_URL = "https://retail-preprod.mountmerugroup.com/"
 
     // Local development server
 //    const val BASE_URL = "http://192.168.1.34:8000/api/"

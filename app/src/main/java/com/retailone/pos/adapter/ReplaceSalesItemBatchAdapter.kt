@@ -512,5 +512,8 @@ class ReplaceSalesItemBatchAdapter(
         return value
     }
 
-    private fun formatPercent(p: Double): String = DecimalFormat("#.##").format(p)
+    private fun formatPercent(p: Double): String {
+        // ✅ Round to nearest integer
+        return kotlin.math.round(p).toInt().toString()
+    }
 }

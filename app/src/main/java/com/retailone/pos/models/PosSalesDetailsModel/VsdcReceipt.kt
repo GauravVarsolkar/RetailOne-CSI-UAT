@@ -11,5 +11,7 @@ data class VsdcReceipt(
     val qrCodeUrl: String,
     val store_id: Int,
     val sales_id: Int,
+    val sales_type: String,
+    val rec_type: String,
     val created_at: String
 )

@@ -50,6 +50,7 @@ import com.retailone.pos.models.PointofsaleModel.SearchStoreProBarcodeModel.Sear
 import com.retailone.pos.models.PointofsaleModel.SearchStroreProModel.SearchStoreProReq
 import com.retailone.pos.models.PointofsaleModel.SearchStroreProModel.SearchStoreProRes
 import com.retailone.pos.models.PosSalesDetailsModel.PosSalesDetails
+import com.retailone.pos.models.PosSalesDetailsModel.ReceiptTypeResponse
 import com.retailone.pos.models.ProductInventoryModel.InventoryUpdateReqModel.InventoryUpdateRequest
 import com.retailone.pos.models.ProductInventoryModel.InventoryUpdateResModel.InventoryUpdateResponse
 import com.retailone.pos.models.ProductInventoryModel.PiRequestModel.ProductInventoryRequest
@@ -264,6 +265,9 @@ interface ApiService {
         @Query("days") days: Int,
         @Body request: SalesListRequest
     ): Call<SalesListResponse>
+
+    @GET("recipettypes")
+    fun getReceiptTypes(): Call<ReceiptTypeResponse>
 
 
 //    @Headers(

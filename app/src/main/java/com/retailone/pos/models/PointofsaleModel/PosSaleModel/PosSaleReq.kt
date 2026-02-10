@@ -21,5 +21,6 @@ data class PosSaleReq(
     val sale_date_time:String,
     val tin_tpin_no: String,
     val invoice_id  : String,
+    val trxn_code: String,
 )
 

@@ -141,67 +141,68 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
                 Log.d("INITIAL_TAX_DEBUG", "grand_total: ${data.grand_total}")
                 Log.d("INITIAL_TAX_DEBUG", "total_refunded_amount: ${data.total_refunded_amount}")
                 Log.d("INITIAL_TAX_DEBUG", "==================================")
-                if (it.data[0].total_refunded_amount > 0) {
-                    showMessage("This invoice has already been returned and cannot be returned again.")
-                    returnItemData = it.data[0]
-                    returnItemList = it.data[0].salesItems.toMutableList()
-                    returnSalesItemAdapter =
-                        ReturnSalesItemAdapter(it.data, this@SearchReturnProductActivity, this) {
-                            Log.d("rtn", it.toString())
-                            returnbatchItemList = it.toMutableList()
 
-                        }
+                if (data.total_refunded_amount > 0) {
+                    // ✅ ALREADY RETURNED - Show NEW summary card only
+                    showMessage("This invoice has already been returned and cannot be returned again.")
+                    returnItemData = data
+                    returnItemList = data.salesItems.toMutableList()
+                    returnSalesItemAdapter = ReturnSalesItemAdapter(
+                        it.data,
+                        this@SearchReturnProductActivity,
+                        this
+                    ) {
+                        Log.d("rtn", it.toString())
+                        returnbatchItemList = it.toMutableList()
+                    }
+
                     binding.positemRcv.adapter = returnSalesItemAdapter
                     binding.positemRcv.isVisible = true
                     binding.addproductLayout.isVisible = false
                     binding.reasonLayout.isVisible = false
+
+                    // ✅ Show ONLY the new summary card
+                    binding.summaryCard.isVisible = true
+                    updateSummaryCard(
+                        subtotal = data.sub_total,
+                        tax = data.tax_amount.toDoubleOrNull() ?: 0.0,
+                        total = data.grand_total.toDoubleOrNull() ?: 0.0
+                    )
+
+                    // ❌ Hide old payment card and bottom layouts
                     binding.paymentcard.isVisible = false
-                    // ✅ Use API values directly (already correct from backend)
-                    val subtotalValue = it.data[0].sub_total
-                    val taxValue = it.data[0].tax_amount.toDoubleOrNull() ?: 0.0
-                    val grandValue = it.data[0].grand_total.toDoubleOrNull() ?: 0.0
-
-                    binding.subtotal.setText(String.format("%.2f", subtotalValue))
-
-                    val taxDisplay = formatTaxForDisplay(it.data[0].tax)
-                    binding.taxfield.setText("(+) Tax @$taxDisplay")
-
-                    binding.taxAmount.setText(String.format("%.2f", taxValue))
-                    binding.alltotalAmount.setText(String.format("%.2f", grandValue))
-
                     binding.relativeLayout.isVisible = false
-                    binding.relativeLayout2.isVisible = false/*  showMessage("This invoice has already been returned and cannot be returned again.")
+                    binding.relativeLayout2.isVisible = false
 
-                      binding.positemRcv.isVisible = false
-                      binding.addproductLayout.isVisible = true
-                      binding.reasonLayout.isVisible = false
-
-                      binding.relativeLayout.isVisible = false
-                      binding.relativeLayout2.isVisible = false
-
-                      // ✅ Automatically return to previous screen
-                      Handler(Looper.getMainLooper()).postDelayed({
-                          finish()
-                      }, 1500) // Delay to allow user to see message (optional)*/
                 } else {
-                    returnItemData = it.data[0]
-                    returnItemList = it.data[0].salesItems.toMutableList()
-                    returnSalesItemAdapter =
-                        ReturnSalesItemAdapter(it.data, this@SearchReturnProductActivity, this) {
-                            Log.d("rtn", it.toString())
-                            returnbatchItemList = it.toMutableList()
-                        }
+                    // ✅ NORMAL RETURN FLOW - Keep old UI (NO summary card)
+                    returnItemData = data
+                    returnItemList = data.salesItems.toMutableList()
+                    returnSalesItemAdapter = ReturnSalesItemAdapter(
+                        it.data,
+                        this@SearchReturnProductActivity,
+                        this
+                    ) {
+                        Log.d("rtn", it.toString())
+                        returnbatchItemList = it.toMutableList()
+                    }
+
                     binding.positemRcv.adapter = returnSalesItemAdapter
                     binding.positemRcv.isVisible = true
                     binding.addproductLayout.isVisible = false
                     binding.reasonLayout.isVisible = true
 
+                    // ❌ HIDE new summary card for normal returns
+                    binding.summaryCard.isVisible = false
+
+                    // ✅ Show OLD payment card and bottom layouts
                     binding.relativeLayout.isVisible = true
                     binding.relativeLayout2.isVisible = true
                     binding.paymentcard.isVisible = false
-                    val subtotalValue = it.data[0].sub_total
-                    val taxValue = it.data[0].tax_amount.toDoubleOrNull() ?: 0.0
-                    val grandValue = it.data[0].grand_total.toDoubleOrNull() ?: 0.0
+
+                    val subtotalValue = data.sub_total
+                    val taxValue = data.tax_amount.toDoubleOrNull() ?: 0.0
+                    val grandValue = data.grand_total.toDoubleOrNull() ?: 0.0
 
                     // Round subtotal to nearest whole number
                     val roundedSubtotal = BigDecimal.valueOf(subtotalValue)
@@ -213,12 +214,20 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
 
                     binding.subtotal.setText(roundedSubtotal.toPlainString())
 
-                    val taxDisplay = formatTaxForDisplay(it.data[0].tax)
+                    val taxDisplay = formatTaxForDisplay(data.tax)
                     binding.taxfield.setText("(+) Tax @$taxDisplay")
 
                     binding.taxAmount.setText(roundedTax.toPlainString())
-                    binding.alltotalAmount.setText(NumberFormatter().formatPrice(grandValue.toString(), localizationData))
+                    binding.alltotalAmount.setText(
+                        NumberFormatter().formatPrice(grandValue.toString(), localizationData)
+                    )
                 }
+
+                // ✅ Logging
+                Log.d("VISIBILITY_DEBUG", "summaryCard.isVisible = ${binding.summaryCard.isVisible}")
+                Log.d("VISIBILITY_DEBUG", "paymentcard.isVisible = ${binding.paymentcard.isVisible}")
+                Log.d("VISIBILITY_DEBUG", "relativeLayout.isVisible = ${binding.relativeLayout.isVisible}")
+                Log.d("VISIBILITY_DEBUG", "relativeLayout2.isVisible = ${binding.relativeLayout2.isVisible}")
 
             } else {
                 showMessage("No Invoice Found")
@@ -226,11 +235,14 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
                 binding.positemRcv.isVisible = false
                 binding.addproductLayout.isVisible = true
                 binding.reasonLayout.isVisible = false
+                binding.summaryCard.isVisible = false
+                binding.paymentcard.isVisible = false
                 binding.relativeLayout.isVisible = false
                 binding.relativeLayout2.isVisible = false
-
             }
         }
+
+
 
         returnsale_viewmodel.returnsalesubmit_liveData.observe(this) {
 
@@ -251,16 +263,8 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         setToolbarImage()
 
         returnsale_viewmodel.salesreturnreason_liveData.observe(this) {
-            //val default_data = ExpenseCategoryData("Others", "", 0, 1, "")
-            // val categorylist = categorydata?.data?.toMutableList()
-            // categoryList.clear()
-            // categoryList = it?.data?.toMutableList() ?: mutableListOf()
-            // categoryList.add(default_data)
-
             returnReasonList = it.data.toMutableList()
-
             binding.reasonInput.setAdapter(ReturnReasonAdapter(this, 0, returnReasonList))
-
         }
 
         binding.reasonInput.setOnClickListener {
@@ -270,57 +274,58 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         }
 
         binding.reasonInput.setOnItemClickListener { parent, view, position, id ->
-
             binding.reasonInput.setText(returnReasonList[position].reason_name, false)
-
             reasonid = returnReasonList[position].id
-            // vendorRegisterViewModel.getNewDistrictData(it.states.get(position).id)
-            // binding.districtEdit.setText("",false)
-            //binding.othCategoryLayout.isVisible = categoryList[position].category_name=="Others"
-
-            //            if (categoryList[position].category_name == "Others") {
-            //                binding.othCategoryLayout.isVisible = true
-            //                catType = "OTH"
-            //                catValue = "" // value from edit text
-            //            } else {
-            //                binding.othCategoryLayout.isVisible = false
-            //                catType = "NORMAL"
-            //                catValue = categoryList[position].category_name
-            //
-            //            }
         }
 
 
         binding.nextlayout.setOnClickListener {
-
-            //            Log.d("sdf",returnItemList.toString())
-            //
-            //            if (returnItemList.isNotEmpty()) {
-            //                if (!returnItemList.all { it.return_quantity.toInt() == 0 }) {
-            //                    // val intent = Intent(this@PointOfSaleActivity,PointofSaleDetailsActivity::class.java)
-            //                    //  intent.putExtra("saleitem",addtocartres)
-            //                    // startActivity(intent)
-            //                   callReturnAPI()
-            //                }else{
-            //                    showMessage("You haven't Return anything")
-            //                }
-            //            }else{
-            //                showMessage("No data to return")
-            //            }
-
             if (returnbatchItemList.isNotEmpty()) {
                 callReturnAPI(returnbatchItemList)
             } else {
                 showMessage("You haven't Return anything")
             }
-
-
         }
+    }
+    /**
+     * Updates the summary card with subtotal, tax, and total
+     */
+    private fun updateSummaryCard(subtotal: Double, tax: Double, total: Double, discount: Double = 0.0) {
+        // Round values
+        val roundedSubtotal = BigDecimal.valueOf(subtotal).setScale(0, RoundingMode.HALF_UP)
+        val roundedTax = BigDecimal.valueOf(tax).setScale(0, RoundingMode.HALF_UP)
+        val roundedTotal = BigDecimal.valueOf(total).setScale(0, RoundingMode.HALF_UP)
 
+        // Update summary card TextViews
+        binding.tvSubtotalValue.text = NumberFormatter().formatPrice(
+            roundedSubtotal.toPlainString(),
+            localizationData
+        )
 
+        binding.tvTaxValue.text = NumberFormatter().formatPrice(
+            roundedTax.toPlainString(),
+            localizationData
+        )
+
+        binding.tvTotalValue.text = NumberFormatter().formatPrice(
+            roundedTotal.toPlainString(),
+            localizationData
+        )
+
+        // Show/hide discount row
+        if (discount > 0.0) {
+            binding.discountSummaryRow.isVisible = true
+            binding.tvDiscountValue.text = NumberFormatter().formatPrice(
+                String.format(Locale.US, "%.2f", discount),
+                localizationData
+            )
+        } else {
+            binding.discountSummaryRow.isVisible = false
+        }
     }
 
-    // Converts "16.5", "16,5", "16.50%", or "165" -> "16.5"
+
+    // Converts "16.5", "16,5", "16.50%", or "165" -> "16.5", and rounds "18.02" -> "18"
     private fun formatTaxForDisplay(raw: Any?): String {
         val s0 = raw?.toString()?.trim().orEmpty()
         if (s0.isEmpty()) return "0"
@@ -332,7 +337,10 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         // already has decimal separator — format nicely
         if (s1.contains('.')) {
             return try {
-                BigDecimal(s1).stripTrailingZeros().toPlainString()
+                val value = BigDecimal(s1)
+                // ✅ Round to nearest integer
+                val rounded = value.setScale(0, RoundingMode.HALF_UP)
+                rounded.toPlainString()
             } catch (_: Exception) {
                 s1
             }
@@ -344,8 +352,11 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         // Heuristic: older code multiplied % by 10 (16.5 -> 165)
         // If your data was multiplied by 100 instead, change 10.0 to 100.0 below.
         val scaled = n / 10.0
-        return DecimalFormat("#.##").format(scaled)
+
+        // ✅ Round to nearest integer
+        return BigDecimal.valueOf(scaled).setScale(0, RoundingMode.HALF_UP).toPlainString()
     }
+
 
     /** Purchased (sold) qty for a given sales_item_id (ceil). */
     private fun purchasedQtyFor(salesItemId: Int): Int {
@@ -353,86 +364,6 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
             ?: 0.0
         return kotlin.math.ceil(q).toInt()
     }
-
-    /** Build lines for ReplaceSaleReq.returned_items with defectives from user selections. */
-//    private fun buildReplaceLines(): List<ReturnedItem> {
-//
-//        // ---- 1. Build defect aggregation (boxes + packs) from the live edited batch list ----
-//        // returnbatchItemList comes from adapter callback (updated every edit).
-//        // We group by sales_item_id and sum:
-//        //  - batch_return_quantity => totalBoxes (No. of Box)
-//        //  - return_quantity       => totalPacks (No. of Packs)
-//        val defectMap: Map<Int, Pair<Int, Int>> = returnbatchItemList
-//            .groupBy { it.sales_item_id }
-//            .mapValues { (_, batches) ->
-//                val totalBoxes = batches.sumOf { it.batch_return_quantity }
-//                val totalPacks = batches.sumOf { (it.return_quantity ?: 0) }
-//                totalBoxes to totalPacks
-//            }
-//
-//        // ---- 2. Get saved cart lines (these are the items user confirmed) ----
-//        val cartLines = LocalReturnCartHelper.getCartItems(this)
-//
-//        val output = mutableListOf<ReturnedItem>()
-//
-//        if (cartLines.isNotEmpty()) {
-//            // Merge cart (which tells us which items are being returned)
-//            // + latest defect info (boxes/packs) from defectMap
-//            cartLines.forEach { line ->
-//                val (boxes, packs) = defectMap[line.id] ?: (0 to 0)
-//                val userQty = line.return_quantity
-//
-//                output.add(
-//                    ReturnedItem(
-//                        id = line.id,
-//                        // keep your existing logic: send purchased qty back as return_quantity
-//                        return_quantity = userQty,
-//                        defective_boxes = boxes,
-//                        defective_bottles = packs
-//                    )
-//                )
-//            }
-//            return output
-//        }
-//
-//        // ---- 3. If nothing saved in cart but we still have batch edits (boxes/packs), send those ----
-//        if (defectMap.isNotEmpty()) {
-//            defectMap.forEach { (salesItemId, pair) ->
-//                val (boxes, packs) = pair
-//
-//                output.add(
-//                    ReturnedItem(
-//                        id = salesItemId,
-//                        return_quantity = userQty,
-//                        defective_boxes = boxes,
-//                        defective_bottles = packs
-//                    )
-//                )
-//            }
-//
-//            // keep only rows where user actually entered some defective info
-//            return output.filter {
-//                (it.defective_boxes ?: 0) > 0 || (it.defective_bottles ?: 0) > 0
-//            }
-//        }
-//
-//        // ---- 4. Fallback: no cart, no batch edits. Send everything with 0 defects ----
-//        val detailed = returnItemData.sales_items.orEmpty()
-//        if (detailed.isNotEmpty()) {
-//            detailed.forEach { si ->
-//                output.add(
-//                    ReturnedItem(
-//                        id = si.id,
-//                        return_quantity = kotlin.math.ceil(si.quantity).toInt(),  // purchased qty
-//                        defective_boxes = 0,
-//                        defective_bottles = 0
-//                    )
-//                )
-//            }
-//        }
-//
-//        return output
-//    }
 
     private fun buildReplaceLines(): List<ReturnedItem> {
 
@@ -531,9 +462,6 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
             returnsale_viewmodel.callReturnSalesSubmitApi(
                 return_data, this@SearchReturnProductActivity
             )
-            /*val gson = Gson()
-            val json = gson.toJson(return_data)
-            Log.d("req", json)*/
             LocalReturnCartHelper.clearCart(this)
         } else {
             showMessage("please select any reason for return")
@@ -552,16 +480,6 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         } else {
             timezone = "Africa/Lusaka"
         }
-
-
-        //        val calendar = Calendar.getInstance()
-        //
-        //        val dateFormat = SimpleDateFormat("dd-MM-yyyy hh:mm a", Locale.getDefault())
-        //        val currentDateTime = calendar.time
-        //        val formattedDateTime = dateFormat.format(currentDateTime)
-        //
-        //        return formattedDateTime
-
 
         val calendar = Calendar.getInstance()
 
@@ -623,24 +541,6 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
     }
 
 
-    /*override fun onReturnQuantityChange(position: Int, newQuantity: Int) {
-        returnItemList[position].return_quantity= newQuantity
-        returnItemList[position].refund_amount= newQuantity*returnItemList[position].retail_price
-
-
-
-        var refundTotal = 0.0
-
-        returnItemList.forEach {
-            if (it.refund_amount != 0.0) {
-                refundTotal += it.refund_amount
-            }
-        }
-
-
-        binding.rlPrice2.text =NumberFormatter().formatPrice(refundTotal.toString()?:"-",localizationData)
-
-    }*///harshada
     override fun onReturnQuantityChange(position: Int, newQuantity: Int) {
         Log.d("QUANTITY_CHANGE_DEBUG", "========== onReturnQuantityChange ==========")
         Log.d("QUANTITY_CHANGE_DEBUG", "position: $position")
@@ -653,58 +553,94 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
         recalculateTotals()
     }
 
+    // ✅ FIXED: Now shows summary card even when no items are selected for return
     private fun recalculateTotals() {
         var subtotal = 0.0
         var taxAmount = 0.0
 
+        // ❌ DON'T show summary card here (only for already returned invoices)
+        // binding.summaryCard.isVisible = false  // Keep it hidden
+
+        // ✅ Keep showing old payment card layout
+        binding.relativeLayout.isVisible = true
+        binding.relativeLayout2.isVisible = true
+
         Log.d("TAX_FIX_DEBUG", "========== recalculateTotals() START ==========")
         Log.d("TAX_FIX_DEBUG", "returnItemList.size: ${returnItemList.size}")
 
-        returnItemList.forEachIndexed { index, item ->
-            Log.d("TAX_FIX_DEBUG", "--- Item $index ---")
-            Log.d("TAX_FIX_DEBUG", "  product_name: ${item.product_name}")
-            Log.d("TAX_FIX_DEBUG", "  retail_price: ${item.retail_price}")
-            Log.d("TAX_FIX_DEBUG", "  tax_exclusive_price: ${item.tax_exclusive_price}")
-            Log.d("TAX_FIX_DEBUG", "  return_quantity: ${item.return_quantity}")
-            Log.d("TAX_FIX_DEBUG", "  readonlyMode: ${item.readonlyMode}")
-            Log.d("TAX_FIX_DEBUG", "  isExpired: ${item.isExpired}")
-
-            if (!item.readonlyMode && !item.isExpired && item.return_quantity > 0) {
-                val taxExclusivePrice = item.tax_exclusive_price ?: item.retail_price
-                val qty = item.return_quantity
-
-                val itemSubtotal = taxExclusivePrice * qty
-                subtotal += itemSubtotal
-
-                val itemTax = (item.retail_price - taxExclusivePrice) * qty
-                taxAmount += itemTax
-
-                Log.d("TAX_FIX_DEBUG", "  ✅ INCLUDED in calculation")
-                Log.d("TAX_FIX_DEBUG", "  taxExclusivePrice: $taxExclusivePrice")
-                Log.d("TAX_FIX_DEBUG", "  itemSubtotal: $itemSubtotal")
-                Log.d("TAX_FIX_DEBUG", "  itemTax: $itemTax")
-            } else {
-                Log.d("TAX_FIX_DEBUG", "  ❌ SKIPPED")
-            }
+        // Check if any items have been selected for return
+        val hasReturnItems = returnItemList.any {
+            !it.readonlyMode && !it.isExpired && it.return_quantity > 0
         }
 
-        Log.d("TAX_FIX_DEBUG", "FINAL subtotal: $subtotal")
-        Log.d("TAX_FIX_DEBUG", "FINAL taxAmount: $taxAmount")
+        if (hasReturnItems) {
+            // User has selected items - calculate based on selected items
+            returnItemList.forEachIndexed { index, item ->
+                Log.d("TAX_FIX_DEBUG", "--- Item $index ---")
+                Log.d("TAX_FIX_DEBUG", "  product_name: ${item.product_name}")
+                Log.d("TAX_FIX_DEBUG", "  retail_price: ${item.retail_price}")
+                Log.d("TAX_FIX_DEBUG", "  tax_exclusive_price: ${item.tax_exclusive_price}")
+                Log.d("TAX_FIX_DEBUG", "  return_quantity: ${item.return_quantity}")
+                Log.d("TAX_FIX_DEBUG", "  readonlyMode: ${item.readonlyMode}")
+                Log.d("TAX_FIX_DEBUG", "  isExpired: ${item.isExpired}")
+
+                if (!item.readonlyMode && !item.isExpired && item.return_quantity > 0) {
+                    val taxExclusivePrice = item.tax_exclusive_price ?: item.retail_price
+                    val qty = item.return_quantity
+
+                    val itemSubtotal = taxExclusivePrice * qty
+                    subtotal += itemSubtotal
+
+                    val itemTax = (item.retail_price - taxExclusivePrice) * qty
+                    taxAmount += itemTax
+
+                    Log.d("TAX_FIX_DEBUG", "  ✅ INCLUDED in calculation")
+                    Log.d("TAX_FIX_DEBUG", "  taxExclusivePrice: $taxExclusivePrice")
+                    Log.d("TAX_FIX_DEBUG", "  itemSubtotal: $itemSubtotal")
+                    Log.d("TAX_FIX_DEBUG", "  itemTax: $itemTax")
+                } else {
+                    Log.d("TAX_FIX_DEBUG", "  ❌ SKIPPED")
+                }
+            }
+
+            Log.d("TAX_FIX_DEBUG", "CALCULATED subtotal: $subtotal")
+            Log.d("TAX_FIX_DEBUG", "CALCULATED taxAmount: $taxAmount")
+
+            val roundedSubtotal = BigDecimal.valueOf(subtotal)
+                .setScale(0, RoundingMode.HALF_UP)
+
+            val roundedTax = BigDecimal.valueOf(taxAmount)
+                .setScale(0, RoundingMode.HALF_UP)
+
+            val grandTotal = roundedSubtotal.add(roundedTax)
+
+            binding.subtotal.setText(roundedSubtotal.toPlainString())
+            binding.taxAmount.setText(roundedTax.toPlainString())
+            binding.alltotalAmount.setText(grandTotal.toPlainString())
+
+        } else {
+            // No items selected - show original invoice totals
+            Log.d("TAX_FIX_DEBUG", "No items selected - showing original invoice totals")
+
+            val subtotalValue = returnItemData.sub_total
+            val taxValue = returnItemData.tax_amount.toDoubleOrNull() ?: 0.0
+            val grandValue = returnItemData.grand_total.toDoubleOrNull() ?: 0.0
+
+            val roundedSubtotal = BigDecimal.valueOf(subtotalValue)
+                .setScale(0, RoundingMode.HALF_UP)
+
+            val roundedTax = BigDecimal.valueOf(taxValue)
+                .setScale(0, RoundingMode.HALF_UP)
+
+            binding.subtotal.setText(roundedSubtotal.toPlainString())
+            binding.taxAmount.setText(roundedTax.toPlainString())
+            binding.alltotalAmount.setText(
+                NumberFormatter().formatPrice(grandValue.toString(), localizationData)
+            )
+        }
+
         Log.d("TAX_FIX_DEBUG", "========== recalculateTotals() END ==========")
-
-        val roundedSubtotal = BigDecimal.valueOf(subtotal)
-            .setScale(0, RoundingMode.HALF_UP)
-
-        val roundedTax = BigDecimal.valueOf(taxAmount)
-            .setScale(0, RoundingMode.HALF_UP)
-
-        val grandTotal = roundedSubtotal.add(roundedTax)
-
-        binding.subtotal.setText(roundedSubtotal.toPlainString())
-        binding.taxAmount.setText(roundedTax.toPlainString())
-        binding.alltotalAmount.setText(grandTotal.toPlainString())
     }
-
 
 
 
@@ -727,11 +663,6 @@ class SearchReturnProductActivity : AppCompatActivity(), OnReturnQuantityChangeL
 
         logoutMsg.text = msg
         logoutMsg.textSize = 16F
-        //logoutImg.setImageResource(R.drawable.svg_off)
-        //logoutImg.scaleType = ImageView.ScaleType.FIT_CENTER
-
-        // printerUtil?.printReceipt(pos_sale_data)
-
 
         confirm.setOnClickListener {
             dialog.dismiss()
