@@ -41,7 +41,7 @@ class StockReturnViewModel : ViewModel() {
                     if (response.isSuccessful) {
                         val body = response.body()
                         // 🔹 Pretty print response body
-                        Log.d("StockReturnsAPI", "Response body: ${Gson().toJson(body)}")
+//                        Log.d("StockReturnsAPI", "Response body: ${Gson().toJson(body)}")
                         _stockReturns.postValue(body)
                     } else {
                         Log.e(

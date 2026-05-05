@@ -226,7 +226,7 @@ class ReplacedSaleActivity : AppCompatActivity(), OnReturnQuantityChangeListener
             returned_items = cartitemlist.toList()
         )
         returnsale_viewmodel.callReturnSalesSubmitApi(return_data, this@ReplacedSaleActivity)
-        Log.d("req", Gson().toJson(return_data))
+//        Log.d("req", Gson().toJson(return_data))
     }
 
     private fun getReturnDateTime(): String {

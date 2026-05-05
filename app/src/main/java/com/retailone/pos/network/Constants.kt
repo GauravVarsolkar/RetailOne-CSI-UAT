@@ -41,14 +41,14 @@ object Constants {
 
 
     // zra
-//    const val BASE_URL = "http://zra.ahirentals.com/api/"
-//    const val IMAGE_URL = "http://zra.ahirentals.com/"
+//    const val BASE_URL = "https://zra.ahirentals.com/api/"
+//    const val IMAGE_URL = "https://zra.ahirentals.com/"
     //rra
-    const val BASE_URL = "https://rra.ahirentals.com/api/"
-    const val IMAGE_URL = "https://rra.ahirentals.com/"
+//    const val BASE_URL = "https://rra.ahirentals.com/api/"
+//    const val IMAGE_URL = "https://rra.ahirentals.com/"
     //csiuat//work
-//   const val BASE_URL = "https://csiuat.ahirentals.com/api/"
-//   const val IMAGE_URL = "https://csiuat.ahirentals.com/"
+   const val BASE_URL = "https://csiuat.ahirentals.com/api/"
+   const val IMAGE_URL = "https://csiuat.ahirentals.com/"
 
 //    const val BASE_URL = "https://retail-preprod.mountmerugroup.com/api/"
 //    const val IMAGE_URL = "https://retail-preprod.mountmerugroup.com/"
@@ -56,4 +56,12 @@ object Constants {
     // Local development server
 //    const val BASE_URL = "http://192.168.1.34:8000/api/"
 //    const val IMAGE_URL = "http://192.168.1.34:8000/"
+
+    //mosambi
+//    const val BASE_URL = "https://moz.ahirentals.com/api/"
+//    const val IMAGE_URL = "https://moz.ahirentals.com/"
+
+////zambia-mhp.mountmerugroup.com
+//    const val BASE_URL = "https://zambia-mhp.mountmerugroup.com/api/"
+//    const val IMAGE_URL = "https://zambia-mhp.mountmerugroup.com/"
 }

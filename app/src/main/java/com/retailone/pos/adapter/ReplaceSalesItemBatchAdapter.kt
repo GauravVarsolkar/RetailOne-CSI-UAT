@@ -363,11 +363,12 @@ class ReplaceSalesItemBatchAdapter(
     override fun getItemCount(): Int = filteredList.size
 
     // ✅ FIXED: Calculate tax from price difference (retail_price - tax_exclusive_price)
+// ✅ FIXED: Use backend values from sales_items instead of calculating
     private fun calculateTotals(holder: StockSearchViewHolder, item: BatchReturnItem) {
         val qtyPurchased = ceil(item.quantity).toInt().coerceAtLeast(0)
 
         if (qtyPurchased > 0) {
-            // ✅ Get CORRECT prices from sales_items (detailed list)
+            // ✅ Get the detailed item from sales_items (has backend-calculated values)
             val batchName = batchText(item).trim()
             val detailedItem = returnitems.firstOrNull()?.sales_items?.firstOrNull { si ->
                 si.id == item.sales_item_id &&
@@ -376,94 +377,104 @@ class ReplaceSalesItemBatchAdapter(
                 si.id == item.sales_item_id  // Fallback: match by ID only
             }
 
-            val taxExclusivePrice = detailedItem?.tax_exclusive_price
-                ?: item.tax_exclusive_price
-                ?: 0.0
+            if (detailedItem != null) {
+                // ✅ FETCH from backend: subtotal, tax_amount, discount
+                val backendSubtotal = detailedItem.subtotal_after_discount?.toDouble() ?: 0.0
+                val backendTaxAmount = detailedItem.tax_amount ?: 0.0
+                val backendDiscount = detailedItem.discount ?: 0.0
+                val backendGrandTotal = detailedItem.total_amount?.toDouble() ?: 0.0
 
-            val retailPrice = detailedItem?.retail_price
-                ?: item.retail_price
-                ?: 0.0
+                Log.d(
+                    "ReplaceAdapter",
+                    "Backend values: sid=${item.sales_item_id} batch='$batchName' " +
+                            "sub_total=$backendSubtotal tax_amount=$backendTaxAmount discount=$backendDiscount"
+                )
 
-            // Tax per unit = retail_price - tax_exclusive_price
-            val taxPerUnit = retailPrice - taxExclusivePrice
+                // ✅ Round values to nearest integer
+                val roundedSubtotal = BigDecimal.valueOf(backendSubtotal)
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .toDouble()
 
-            // Calculate subtotal (tax-exclusive)
-            val rawSubtotal = qtyPurchased * taxExclusivePrice
+                val roundedTax = BigDecimal.valueOf(backendTaxAmount)
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .toDouble()
 
-            // Gross subtotal (excl. tax, before discount), rounded to 0 decimals
-            val grossSubtotal = BigDecimal
-                .valueOf(rawSubtotal)
-                .setScale(0, RoundingMode.HALF_UP)
-                .toDouble()
+                val roundedDiscount = BigDecimal.valueOf(backendDiscount)
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .toDouble()
 
-            // Discount for this batch
-            val discountForThisBatch = discountForBatch(item).coerceAtLeast(0.0)
+                // ✅ CALCULATE grand total in app: subtotal + tax - discount
+                val grandTotal = BigDecimal.valueOf(backendGrandTotal)
+                    .setScale(0, RoundingMode.HALF_UP)
+                    .toDouble()
 
-            // Show / hide discount row
-            if (discountForThisBatch > 0.0) {
-                holder.binding.discountRow.visibility = View.VISIBLE
-                holder.binding.discountamount.text = NumberFormatter().formatPrice(
-                    String.format(Locale.US, "%.2f", discountForThisBatch),
+//                Log.d(
+//                    "ReplaceAdapter_CALC",
+//                    "Calculated: ${detailedItem.product_name} → " +
+//                            "grandTotal=$grandTotal ($roundedSubtotal + $roundedTax - $roundedDiscount)"
+//                )
+
+                // ✅ Bind subtotal to UI
+                holder.binding.subtotalss.text = NumberFormatter().formatPrice(
+                    String.format(Locale.US, "%.0f", roundedSubtotal),
                     localizationData
                 )
+
+                // ✅ Bind tax amount to UI
+                holder.binding.taxAmountss.text = NumberFormatter().formatPrice(
+                    String.format(Locale.US, "%.0f", roundedTax),
+                    localizationData
+                )
+
+                // ✅ Show/hide discount row
+                if (roundedDiscount > 0.0) {
+                    holder.binding.discountRow.visibility = View.VISIBLE
+                    holder.binding.discountamount.text = NumberFormatter().formatPrice(
+                        String.format(Locale.US, "%.0f", roundedDiscount),
+                        localizationData
+                    )
+                } else {
+                    holder.binding.discountRow.visibility = View.GONE
+                    holder.binding.discountamount.text = NumberFormatter().formatPrice(
+                        "0.00",
+                        localizationData
+                    )
+                }
+
+                // ✅ Bind calculated grand total to UI
+                holder.binding.alltotalAmountss.text = NumberFormatter().formatPrice(
+                    String.format(Locale.US, "%.0f", grandTotal),
+                    localizationData
+                )
+
+                // ✅ Calculate and display tax percentage
+                val taxExclusivePrice = detailedItem.tax_exclusive_price ?: 0.0
+                val retailPrice = detailedItem.retail_price ?: 0.0
+
+                val actualTaxPercent = if (taxExclusivePrice > 0) {
+                    ((retailPrice - taxExclusivePrice) / taxExclusivePrice * 100.0)
+                } else 0.0
+
+                holder.binding.taxfields.text = "(+) Tax @${formatPercent(actualTaxPercent)}%"
+
             } else {
+                // Fallback: No detailed item found, show zeros
+                Log.w("ReplaceAdapter", "No detailed item found for sales_item_id=${item.sales_item_id}")
+                holder.binding.subtotalss.text = NumberFormatter().formatPrice("0.00", localizationData)
+                holder.binding.taxAmountss.text = NumberFormatter().formatPrice("0.00", localizationData)
+                holder.binding.alltotalAmountss.text = NumberFormatter().formatPrice("0.00", localizationData)
                 holder.binding.discountRow.visibility = View.GONE
-                holder.binding.discountamount.text = "RWF 0.00"
+                holder.binding.discountamount.text = NumberFormatter().formatPrice("0.00", localizationData)
+                holder.binding.taxfields.text = "(+) Tax @0%"
             }
 
-            // Net subtotal after discount, still tax-exclusive
-            val netSubtotal = (grossSubtotal - discountForThisBatch).coerceAtLeast(0.0)
-
-            // ✅ Tax is calculated from unit price difference
-            val taxAmount = qtyPurchased * taxPerUnit
-
-            val taxAmountRounded = BigDecimal
-                .valueOf(taxAmount)
-                .setScale(0, RoundingMode.HALF_UP)
-                .toDouble()
-
-            // Grand total: netSubtotal + tax
-            val grandTotal = netSubtotal + taxAmountRounded
-
-            val grandTotalRounded = BigDecimal
-                .valueOf(grandTotal)
-                .setScale(0, RoundingMode.HALF_UP)
-                .toDouble()
-
-            // Logs for verification
-            Log.d(
-                "ReplaceAdapter",
-                "calcTotals sid=${item.sales_item_id} batch='$batchName' qty=$qtyPurchased " +
-                        "taxExclPrice=$taxExclusivePrice retailPrice=$retailPrice taxPerUnit=$taxPerUnit " +
-                        "rawSub=$rawSubtotal grossSub=$grossSubtotal disc=$discountForThisBatch " +
-                        "tax=$taxAmountRounded netSub=$netSubtotal grand=$grandTotalRounded"
-            )
-
-            // Bind to UI
-            holder.binding.subtotalss.text = NumberFormatter().formatPrice(
-                String.format(Locale.US, "%.2f", grossSubtotal), localizationData
-            )
-
-            holder.binding.taxAmountss.text = NumberFormatter().formatPrice(
-                String.format(Locale.US, "%.2f", taxAmountRounded), localizationData
-            )
-
-            holder.binding.alltotalAmountss.text = NumberFormatter().formatPrice(
-                String.format(Locale.US, "%.2f", grandTotalRounded), localizationData
-            )
-
-            // ✅ Show actual tax percentage based on this item
-            val actualTaxPercent = if (taxExclusivePrice > 0) {
-                (taxPerUnit / taxExclusivePrice * 100.0)
-            } else 0.0
-            holder.binding.taxfields.text = "(+) Tax @${formatPercent(actualTaxPercent)}%"
-
         } else {
-            holder.binding.subtotalss.text = "RWF0.00"
-            holder.binding.taxAmountss.text = "RWF0.00"
-            holder.binding.alltotalAmountss.text = "RWF0.00"
+            // No quantity purchased, show zeros
+            holder.binding.subtotalss.text = NumberFormatter().formatPrice("0.00", localizationData)
+            holder.binding.taxAmountss.text = NumberFormatter().formatPrice("0.00", localizationData)
+            holder.binding.alltotalAmountss.text = NumberFormatter().formatPrice("0.00", localizationData)
             holder.binding.discountRow.visibility = View.GONE
-            holder.binding.discountamount.text = "RWF 0.00"
+            holder.binding.discountamount.text = NumberFormatter().formatPrice("0.00", localizationData)
             holder.binding.taxfields.text = "(+) Tax @0%"
         }
     }

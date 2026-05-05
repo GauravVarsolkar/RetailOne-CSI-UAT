@@ -200,7 +200,7 @@ class StockListAdapter(
                         isEditable = true,
                         expiry_date = batch.expiry_date,
                         fromGoodReturnedMap = false,
-                        totalBottles = 0      // no bottle info for raw store stock
+                        totalBottles = batch.no_of_packs * totalStockQty
                     )
                 )
             }

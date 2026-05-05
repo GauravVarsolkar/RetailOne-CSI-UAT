@@ -220,8 +220,8 @@ class ReturnSalesDetailsViewmodel : ViewModel() {
                 override fun onResponse(
                     call: Call<ReturnItemRes>, response: Response<ReturnItemRes>
                 ) {
-                    Log.e("SalesListAPIResponse", "Response: ${response.body()}")
-                    Log.e("SalesListAPIResponseX", "Response: ${Gson().toJson(response.body())}")
+//                    Log.e("SalesListAPIResponse", "Response: ${response.body()}")
+//                    Log.e("SalesListAPIResponseX", "Response: ${Gson().toJson(response.body())}")
                     if (response.isSuccessful && response.body() != null) {
                         returnitem_data.postValue(response.body())
                         loading.postValue(ProgressData(isProgress = false))
@@ -370,6 +370,8 @@ class ReturnSalesDetailsViewmodel : ViewModel() {
 
                     if (response.isSuccessful) {
                         val body = response.body()
+                        // In your ViewModel or API response observer, add this log:
+//                        Log.d("API_RAW_RESPONSE", "Raw JSON: ${Gson().toJson(response)}")
                         if (body == null) {
                             Log.e("ReplaceSale", "Empty body (HTTP $code). Peek=${peek?.take(200)}")
                             loading.postValue(

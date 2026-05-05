@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
@@ -506,13 +507,13 @@ public class PrinterUtil {
             mUsbThermalPrinter.addString("TAX VAT @" + padLeft(details.getData().getTax()+"%", TSIZE22 - 9 ));
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.setBold(true);
-            mUsbThermalPrinter.addString("TOTAL VAT:" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()), TSIZE22 - 10 ));
+//            mUsbThermalPrinter.addString("TOTAL VAT:" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getTax_amount()), TSIZE22 - 10 ));
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.addString("----------------------------------");
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
             mUsbThermalPrinter.setTextSize(26);
-            mUsbThermalPrinter.addString("PAYABLE:" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()), TSIZE26-8));
+//            mUsbThermalPrinter.addString("PAYABLE:" + padLeft(FunUtils.INSTANCE.formatPrintPrice(details.getData().getGrand_total()), TSIZE26-8));
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
@@ -935,6 +936,34 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(3);
 
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+
+            // Load logo bitmap
+            Bitmap logoBitmap = BitmapFactory.decodeResource(
+                    context.getResources(),
+                    R.drawable.media
+            );
+
+// Optional: resize logo for printer
+            logoBitmap = Bitmap.createScaledBitmap(
+                    logoBitmap,
+                    200,   // width (safe for 58mm)
+                    200,    // height
+                    true
+            );
+
+            mUsbThermalPrinter.printLogo(logoBitmap, false);
+            mUsbThermalPrinter.walkPaper(1);
+
+            mUsbThermalPrinter.reset();
+            mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
+            mUsbThermalPrinter.setTextSize(28);
+            mUsbThermalPrinter.setGray(6);
+            mUsbThermalPrinter.setBold(true);
+            String c_name = details.getData().getCompany_name() != null ? details.getData().getCompany_name() : "";
+            mUsbThermalPrinter.addString(c_name.toUpperCase());
+            mUsbThermalPrinter.printString();
+
             mUsbThermalPrinter.reset();
             mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
             mUsbThermalPrinter.setTextSize(32);
@@ -960,19 +989,19 @@ public class PrinterUtil {
             mUsbThermalPrinter.setTextSize(24);
             mUsbThermalPrinter.setGray(6);
 
-            mUsbThermalPrinter.addString("TIN NO:" +details.getData().getTpin_no());
+            mUsbThermalPrinter.addString("TPIN NO:" +details.getData().getTpin_no());
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
-            String rcptType = "";
-            if (details.getData() != null && details.getData().getRcptType() != null) {
-                rcptType = details.getData().getRcptType();
-            }else {
-                rcptType = "Proforma";
-            }
+//            String rcptType = "";
+//            if (details.getData() != null && details.getData().getRcptType() != null) {
+//                rcptType = details.getData().getRcptType();
+//            }else {
+//                rcptType = "Proforma";
+//            }
 
-            mUsbThermalPrinter.addString("Receipt Type: " + rcptType);
-            mUsbThermalPrinter.printString();
-            mUsbThermalPrinter.walkPaper(1);
+//            mUsbThermalPrinter.addString("Receipt Type: " + rcptType);
+//            mUsbThermalPrinter.printString();
+//            mUsbThermalPrinter.walkPaper(1);
 
 
             mUsbThermalPrinter.reset();
@@ -1236,21 +1265,21 @@ public class PrinterUtil {
             mUsbThermalPrinter.printString();
             mUsbThermalPrinter.walkPaper(1);
 
-            // ✅ Check by receipt type code
-            if (rcptType.equalsIgnoreCase("P") ||
-                    rcptType.equalsIgnoreCase("T") ||
-                    rcptType.equalsIgnoreCase("C") ||
-                    rcptType.equalsIgnoreCase("Proforma") ||
-                    rcptType.equalsIgnoreCase("Training") ||
-                    rcptType.equalsIgnoreCase("Copy")) {
-
-                mUsbThermalPrinter.setBold(true);
-                mUsbThermalPrinter.setTextSize(22);
-                mUsbThermalPrinter.addString("WARNING: This is not an Official Invoice");
-                mUsbThermalPrinter.printString();
-                mUsbThermalPrinter.walkPaper(1);
-                mUsbThermalPrinter.setBold(false);
-            }
+//            // ✅ Check by receipt type code
+//            if (rcptType.equalsIgnoreCase("P") ||
+//                    rcptType.equalsIgnoreCase("T") ||
+//                    rcptType.equalsIgnoreCase("C") ||
+//                    rcptType.equalsIgnoreCase("Proforma") ||
+//                    rcptType.equalsIgnoreCase("Training") ||
+//                    rcptType.equalsIgnoreCase("Copy")) {
+//
+//                mUsbThermalPrinter.setBold(true);
+//                mUsbThermalPrinter.setTextSize(22);
+//                mUsbThermalPrinter.addString("WARNING: This is not an Official Invoice");
+//                mUsbThermalPrinter.printString();
+//                mUsbThermalPrinter.walkPaper(1);
+//                mUsbThermalPrinter.setBold(false);
+//            }
 
             mUsbThermalPrinter.setAlgin(UsbThermalPrinter.ALGIN_MIDDLE);
             mUsbThermalPrinter.setLineSpace(3);

@@ -36,7 +36,7 @@ import com.retailone.pos.models.PointofsaleModel.PosAddToCartModel.PosAddToCartR
 import com.retailone.pos.models.PointofsaleModel.PosSaleModel.PosSaleReq
 import com.retailone.pos.models.PointofsaleModel.PosSaleModel.PosSalesItem
 import com.retailone.pos.models.PosSalesDetailsModel.PosSalesDetails
-import com.retailone.pos.models.PosSalesDetailsModel.ReceiptType
+//import com.retailone.pos.models.PosSalesDetailsModel.ReceiptType
 import com.retailone.pos.ui.Activity.MPOSDashboardActivity
 import com.retailone.pos.utils.FunUtils
 import com.retailone.pos.utils.PrinterUtil
@@ -85,8 +85,8 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
 
     private var printerUtil: PrinterUtil? = null
 
-    private var receiptTypeList = mutableListOf<ReceiptType>()
-    private var selectedReceiptType: ReceiptType? = null
+//    private var receiptTypeList = mutableListOf<ReceiptType>()
+//    private var selectedReceiptType: ReceiptType? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -251,15 +251,15 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
         pos_viewmodel.addNewCustLivedata.observe(this) {
             // unchanged
         }
-        pos_viewmodel.receiptTypeLiveData.observe(this) { response ->
-            if (response.status == 1) {
-                receiptTypeList.clear()
-                receiptTypeList.addAll(response.data ?: emptyList())
-                populateReceiptTypeDropdown()
-            } else {
-                showMessage("Failed to load receipt types")
-            }
-        }
+//        pos_viewmodel.receiptTypeLiveData.observe(this) { response ->
+//            if (response.status == 1) {
+//                receiptTypeList.clear()
+//                receiptTypeList.addAll(response.data ?: emptyList())
+//                populateReceiptTypeDropdown()
+//            } else {
+//                showMessage("Failed to load receipt types")
+//            }
+//        }
 
         for (item in pmtmethod_list) {
             val chip: Chip = getPaymentMethodChip(item)
@@ -286,8 +286,8 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
 
         setToolbarImage()
 
-        setupReceiptTypeDropdown()
-        fetchReceiptTypes()
+//        setupReceiptTypeDropdown()
+//        fetchReceiptTypes()
     }
 
     private fun isEligibleNewCustomer(totalAmountx: Double, cidx: Int): Boolean {
@@ -450,9 +450,9 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
         } else if (storeid == "") {
             showMessage("Could't fetch store info,Please try again..")
         }
-        else if (selectedReceiptType == null) {
-            showMessage("Please Select Receipt Type")
-        }
+//        else if (selectedReceiptType == null) {
+//            showMessage("Please Select Receipt Type")
+//        }
         else if (store_manager_id == "") {
             showMessage("Could't fetch store manager info,Please try again..")
         }
@@ -499,7 +499,7 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
                 sale_date_time = getSaleDateTime(),
                 tin_tpin_no = tinInput,
                 invoice_id  = invoiceTrim,
-                trxn_code = selectedReceiptType?.code ?: ""
+//                trxn_code = selectedReceiptType?.code ?: ""
             )
 
             Log.d("nm", Gson().toJson(pos_saledata))
@@ -661,35 +661,35 @@ class PointofSaleDetailsActivity : AppCompatActivity() {
         return true
     }
 
-    private fun setupReceiptTypeDropdown() {
-        binding.receiptTypeDropdown.setOnItemClickListener { parent, view, position, id ->
-            selectedReceiptType = receiptTypeList[position]
-            Log.d("ReceiptType", "Selected: ${selectedReceiptType?.name} (ID: ${selectedReceiptType?.id})")
-        }
-    }
+//    private fun setupReceiptTypeDropdown() {
+//        binding.receiptTypeDropdown.setOnItemClickListener { parent, view, position, id ->
+//            selectedReceiptType = receiptTypeList[position]
+//            Log.d("ReceiptType", "Selected: ${selectedReceiptType?.name} (ID: ${selectedReceiptType?.id})")
+//        }
+//    }
 
-    private fun fetchReceiptTypes() {
-        pos_viewmodel.callGetReceiptTypesApi(this)
-    }
+//    private fun fetchReceiptTypes() {
+//        pos_viewmodel.callGetReceiptTypesApi(this)
+//    }
 
-    private fun populateReceiptTypeDropdown() {
-        val receiptTypeNames = receiptTypeList.map { it.name }
-
-        val adapter = android.widget.ArrayAdapter(
-            this,
-            android.R.layout.simple_dropdown_item_1line,
-            receiptTypeNames
-        )
-
-        binding.receiptTypeDropdown.setAdapter(adapter)
-
-        // Set default to "Normal" (code "N")
-        val defaultType = receiptTypeList.find { it.code == "N" }
-        defaultType?.let {
-            binding.receiptTypeDropdown.setText(it.name, false)
-            selectedReceiptType = it
-        }
-    }
+//    private fun populateReceiptTypeDropdown() {
+//        val receiptTypeNames = receiptTypeList.map { it.name }
+//
+//        val adapter = android.widget.ArrayAdapter(
+//            this,
+//            android.R.layout.simple_dropdown_item_1line,
+//            receiptTypeNames
+//        )
+//
+//        binding.receiptTypeDropdown.setAdapter(adapter)
+//
+//        // Set default to "Normal" (code "N")
+//        val defaultType = receiptTypeList.find { it.code == "N" }
+//        defaultType?.let {
+//            binding.receiptTypeDropdown.setText(it.name, false)
+//            selectedReceiptType = it
+//        }
+//    }
 
 
     override fun onResume() {

@@ -18,9 +18,12 @@ import java.util.Calendar
 import java.util.Locale
 
 class BatchListAdapter(
-    private val returnItems: List<ReturnBatchItem>,
+    originalReturnItems: List<ReturnBatchItem>, // Changed: removed 'private val' and renamed
     private val reasonNames: List<String>
 ) : RecyclerView.Adapter<BatchListAdapter.BatchViewHolder>() {
+
+    // Added: Create a new list that filters out items where returnedQty is 0
+    private val returnItems = originalReturnItems.filter { it.returnedQty > 0 }
 
     private val selectedItems = mutableListOf<StockReturnItem>()
 
@@ -259,13 +262,8 @@ class BatchListAdapter(
                             "bottleChanged pos=$position cond=${item.condition} entered=$enteredBtl max=$maxBottles"
                         )
 
-                        val  qt=  etEnterQty.text.toString().toIntOrNull() ?: 0
-                        val  maxBottleThatCanEntered=  qt*(item.noOfPacks)
-
-                        // Bottle qty cannot exceed total bottles
-                        //  if (maxBottles >= 0 && enteredBtl > maxBottles) {
-
-                        if ((qt >= 0 && enteredBtl > maxBottleThatCanEntered)||enteredBtl > maxBottles) {
+                        // ✅ ONLY check against maxBottles (which is 19 in your screenshot)
+                        if (enteredBtl > maxBottles) {
 
                             Log.d(
                                 "BatchList",
@@ -273,28 +271,14 @@ class BatchListAdapter(
                             )
 
                             etBottleQty.setText("")
-                            etBottleQty.setSelection(etBottleQty.text.length)
+                            // Use post to avoid cursor index crash when setting text to empty
+                            etBottleQty.post { etBottleQty.setSelection(0) }
 
-                            if(enteredBtl > maxBottleThatCanEntered){
-                                android.widget.Toast.makeText(
-                                    context,
-                                    "Bottle qty cannot be more than $maxBottleThatCanEntered",
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                            else if(enteredBtl > maxBottles){
-                                android.widget.Toast.makeText(
-                                    context,
-                                    "Bottle qty cannot be more than $maxBottles",
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
-                            }
-
-                            /*android.widget.Toast.makeText(
+                            android.widget.Toast.makeText(
                                 context,
-                                "Bottle qty cannot be more than $maxBottleThatCanEntered",
+                                "Bottle qty cannot be more than $maxBottles",
                                 android.widget.Toast.LENGTH_SHORT
-                            ).show()*/
+                            ).show()
 
                             val unitQty = etEnterQty.text.toString().toIntOrNull() ?: 0
                             saveOrUpdateSelectedItem(
@@ -315,8 +299,7 @@ class BatchListAdapter(
                             etRemarks.text.toString(),
                             spReason.selectedItem?.toString() ?: ""
                         )
-                    }
-                })
+                    }                })
 
                 // ✅ 3. Remarks change
                 etRemarks.addTextChangedListener(object : android.text.TextWatcher {

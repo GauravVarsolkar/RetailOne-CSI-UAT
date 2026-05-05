@@ -9,8 +9,8 @@ data class ReturnItemData(
 //    val customer: Customer,
     val customer: Customer? = null,
 
-    val discount_amount: String,
-    val grand_total: String,
+    val discount_amount: Double,
+    val grand_total: Int,
     val id: Int,
     val invoice_id: String,
     val payment_type: String,
@@ -26,10 +26,10 @@ data class ReturnItemData(
     val store_manager_id: Int,
     val total_refunded_amount: Double,
     val total_replaced_amount: Double,
-    val sub_total: Double,
+    val sub_total: Int,
     val subtotal_after_discount: Double,
     val tax: String,
-    val tax_amount: String,
+    val tax_amount: Int,
     val updated_at: String,
 
     // Add the snake_case version which carries tax_exclusive_price
@@ -50,7 +50,12 @@ data class SalesItemDetailed(
     val quantity: Double,
     val store_stock: Int,
     val retail_price: Double,
+    val tax_amount: Double,
+    val sub_total: Double,
+    val subtotal_after_discount: Double,
+    val grand_total: Double,
     val discount : Double,
+    val tax: Double,
     val tax_exclusive_price: Double?,   // <-- from API here
     val total_amount: Double,
     val product: Product,

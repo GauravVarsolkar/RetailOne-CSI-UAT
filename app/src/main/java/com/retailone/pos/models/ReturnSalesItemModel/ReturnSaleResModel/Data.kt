@@ -9,11 +9,11 @@ data class Data(
 // totals & invoice
     val total: Double,
     val returned_invoice_id: String,
-    val grand_total: String?, // "796.55"
+//    val grand_total: String?, // "796.55"
 
 // tax block
     val tax: String?, // "16.00"
-    val tax_amount: String?, // "96.55"
+    val tax_amount: Double?, // "96.55"
     val tax_ex: String?, // "0.00"
 
 // store + meta
@@ -31,6 +31,8 @@ data class Data(
     val receipt_sign: String?,
     val rcptType: String,
     val subtal: String,
+    val sub_total: Double,
+    val grand_total: Double,
 
 // NOTE: not present in your sample; keep it nullable if backend may send later
     val returned_date: String? = null,

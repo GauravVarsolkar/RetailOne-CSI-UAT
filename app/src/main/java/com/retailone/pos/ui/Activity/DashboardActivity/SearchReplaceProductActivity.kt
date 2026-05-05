@@ -140,6 +140,7 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
         // ===================== RESPONSE HANDLER =====================
         returnsale_viewmodel.returnitem_liveData.observe(this) { res ->
+//            Log.d("API_RAW_RESPONSE", "Full Response JSON: ${Gson().toJson(res)}")
             if (res.data.isNotEmpty()) {
                 val first = res.data[0]
                 val detailedItems = first.sales_items.orEmpty()
@@ -387,9 +388,23 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
 
         // =================== /RESPONSE HANDLER ===================
 
-        returnsale_viewmodel.returnsalesubmit_liveData.observe(this) {
-            if (it.status == 1) showSucessDialog(it.message, it) else showMessage(it.message)
+        returnsale_viewmodel.returnsalesubmit_data.observe(this) { response ->
+//            Log.e("DIALOG_DEBUG", "==========================================")
+//            Log.e("DIALOG_DEBUG", "Observer triggered")
+//            Log.e("DIALOG_DEBUG", "Status: ${response.status}")
+//            Log.e("DIALOG_DEBUG", "Message: ${response.message}")
+//            Log.e("DIALOG_DEBUG", "==========================================")
+
+            if (response.status == 1) {
+//                Log.e("DIALOG_DEBUG", "✅ Status = 1, calling showSucessDialog")
+                showSucessDialog(response.message, response)
+            } else {
+//                Log.e("DIALOG_DEBUG", "❌ Status != 1, showing error message")
+                showMessage(response.message)
+            }
         }
+
+
 
         returnsale_viewmodel.loadingLiveData.observe(this) {
             binding.progress.isVisible = it.isProgress
@@ -431,9 +446,9 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
             // CHECK BUTTON TEXT to determine if this is HOLD action
             isHoldAction = (binding.next.text.toString().trim().equals("HOLD", ignoreCase = true))
 
-            Log.e("ReplaceSaleRequest", "Button text: ${binding.next.text}")
-            Log.e("ReplaceSaleRequest", "isHoldAction: $isHoldAction")
-            Log.e("ReplaceSaleRequest", "onHold value: $onHold")
+//            Log.e("ReplaceSaleRequest", "Button text: ${binding.next.text}")
+//            Log.e("ReplaceSaleRequest", "isHoldAction: $isHoldAction")
+//            Log.e("ReplaceSaleRequest", "onHold value: $onHold")
 
             val req = ReplaceSaleReq(
                 sales_id = returnItemData.id,
@@ -446,10 +461,12 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
                 returned_items = replaceLines
             )
 
-            Log.e("ReplaceSaleRequest", "Request: $req")
-            Log.e("ReplaceSaleRequest", "Request: ${Gson().toJson(req)}")
+//            Log.e("API_CALL", "✅ Request created, calling API...")
+//            Log.e("ReplaceSaleRequest", "Request: $req")
+//            Log.e("ReplaceSaleRequest", "Request: ${Gson().toJson(req)}")
 
             returnsale_viewmodel.callReplaceSaleApi(req, this@SearchReplaceProductActivity)
+//            Log.e("API_CALL", "✅ callReplaceSaleApi executed")
         }
 
     }
@@ -459,10 +476,10 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         if (checked) selectedParentPositions.add(position) else selectedParentPositions.remove(
             position
         )
-        Log.d(
-            "ReplaceSummary",
-            "handleParentToggle -> pid=$productId pos=$position checked=$checked (UI only)"
-        )
+//        Log.d(
+//            "ReplaceSummary",
+//            "handleParentToggle -> pid=$productId pos=$position checked=$checked (UI only)"
+//        )
     }
 
     /** Normalize a batch key */
@@ -477,9 +494,9 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
         if (newMap.isEmpty()) selectedBatchesByRow.remove(adapterPos)
         else selectedBatchesByRow[adapterPos] = newMap
 
-        Log.d("ReplaceSummary",
-            "mergeBatchesForRow: pos=$adapterPos snapshot=${snapshot.map { it.batch to (it.batch_return_quantity to (it.return_quantity ?: 0)) }} " + "all=${selectedBatchesByRow.mapValues { it.value.keys }}"
-        )
+//        Log.d("ReplaceSummary",
+//            "mergeBatchesForRow: pos=$adapterPos snapshot=${snapshot.map { it.batch to (it.batch_return_quantity to (it.return_quantity ?: 0)) }} " + "all=${selectedBatchesByRow.mapValues { it.value.keys }}"
+//        )
     }
 
     /**
@@ -586,139 +603,127 @@ class SearchReplaceProductActivity : AppCompatActivity(), OnReturnQuantityChange
     private fun recomputeTotalsUnion() {
         if (!this::returnItemData.isInitialized) return
 
-        val taxPercent = parseTaxPercent(returnItemData.tax)
         val items = returnItemData.salesItems.orEmpty()
 
+        // If nothing is selected, show zero totals
         if (selectedParentPositions.isEmpty() && selectedBatchesByRow.isEmpty()) {
             applyZeroTotals()
             return
         }
 
-        // UNION set of (rowPos, batchKey)
-        val keys: MutableSet<Pair<Int, String>> = linkedSetOf()
+        Log.d("ReplaceSummary", "Selected parents: $selectedParentPositions")
+        Log.d("ReplaceSummary", "Selected batches: ${selectedBatchesByRow.keys}")
 
-        // 1) From parent positions -> include all their batches (or _no_batch_)
+        // Track which parent positions we've already counted to avoid duplicates
+        val countedPositions = mutableSetOf<Int>()
+
+        var subtotalSum = 0.0
+        var taxSum = 0.0
+        var totalDiscount = 0.0
+
+        // ✅ Use sales_items which has sub_total and tax_amount
+        val detailedItems = returnItemData.sales_items.orEmpty()
+
+        Log.d("ReplaceSummary", "Detailed items count: ${detailedItems.size}")
+
+        // 1) Process parent-selected positions (full rows)
         selectedParentPositions.forEach { pos ->
-            val si = items.getOrNull(pos) ?: return@forEach
-            if (!si.batches.isNullOrEmpty()) {
-                si.batches!!.forEach { b -> keys.add(pos to normalizeBatchKey(b.batch)) }
-            } else {
-                keys.add(pos to "_no_batch_")
+            if (countedPositions.contains(pos)) return@forEach
+            countedPositions.add(pos)
+
+            // ✅ Get the item at the SAME POSITION from detailed items
+            val detailedItem = detailedItems.getOrNull(pos)
+            if (detailedItem == null) {
+                Log.w("ReplaceSummary", "No detailed item at pos=$pos")
+                return@forEach
             }
+
+            Log.d("ReplaceSummary", "Processing parent pos=$pos, item id=${detailedItem.id}")
+
+            val itemSubTotal = detailedItem.subtotal_after_discount ?: 0.00
+            val itemTaxAmount = detailedItem.tax_amount ?: 0.00
+
+            Log.d("ReplaceSummary", "Item pos=$pos sub_total=$itemSubTotal, tax_amount=$itemTaxAmount")
+
+            subtotalSum += itemSubTotal
+            taxSum += itemTaxAmount
+
+            // Add discount
+            val backendDiscount = (detailedItem.discount ?: 0.0)
+            totalDiscount += backendDiscount
         }
 
-        // 2) From explicit batch selections per row
+        // 2) Process explicit batch selections
         selectedBatchesByRow.forEach { (pos, mapForRow) ->
-            mapForRow.keys.forEach { bkey -> keys.add(pos to bkey) }
-        }
+            if (countedPositions.contains(pos)) return@forEach // Skip if already counted as parent
+            countedPositions.add(pos)
 
-        // 3) ✅ Sum gross subtotal (tax-exclusive) + calculate tax from price difference
-        var subtotalExcl = 0.0
-        var taxAmount = 0.0
-
-        keys.forEach { (pos, bkey) ->
-            val si = items.getOrNull(pos) ?: return@forEach
-            val b = if (bkey == "_no_batch_") null
-            else si.batches?.firstOrNull { normalizeBatchKey(it.batch) == bkey }
-
-            val qtyPurchased = if (b != null) {
-                ceil(b.quantity).toInt().coerceAtLeast(0)
-            } else {
-                ceil(si.quantity).toInt().coerceAtLeast(0)
+            // ✅ Get the item at the SAME POSITION from detailed items
+            val detailedItem = detailedItems.getOrNull(pos)
+            if (detailedItem == null) {
+                Log.w("ReplaceSummary", "No detailed item at pos=$pos")
+                return@forEach
             }
 
-            // ✅ Get prices from sales_items (detailed list) first, then fallback to batch
-            val detailedItem = returnItemData.sales_items?.firstOrNull { detailSi ->
-                detailSi.id == (b?.sales_item_id ?: si.id) &&
-                        (b == null || detailSi.batch?.trim()?.equals(b.batch?.trim(), ignoreCase = true) == true)
-            }
+            Log.d("ReplaceSummary", "Processing batch pos=$pos, item id=${detailedItem.id}")
 
-            val taxExclusivePrice = detailedItem?.tax_exclusive_price
-                ?: b?.tax_exclusive_price
-                ?: si?.tax_exclusive_price
-                ?: 0.0
+            val itemSubTotal = detailedItem.subtotal_after_discount ?: 0.0
+            val itemTaxAmount = detailedItem.tax_amount ?: 0.0
 
-            val retailPrice = detailedItem?.retail_price
-                ?: b?.retail_price
-                ?: si?.retail_price
-                ?: 0.0
+            Log.d("ReplaceSummary", "Batch pos=$pos sub_total=$itemSubTotal, tax_amount=$itemTaxAmount")
 
-            // ✅ Calculate tax per unit from price difference
-            val taxPerUnit = retailPrice - taxExclusivePrice
+            subtotalSum += itemSubTotal
+            taxSum += itemTaxAmount
 
-            // Add to subtotal (tax-exclusive)
-            subtotalExcl += qtyPurchased * taxExclusivePrice
-
-            // ✅ Add to tax total (from price difference, not percentage)
-            taxAmount += qtyPurchased * taxPerUnit
+            // Add discount
+            val backendDiscount = (detailedItem.discount ?: 0.0)
+            totalDiscount += backendDiscount
         }
 
+        Log.d("ReplaceSummary", "Final sums -> subtotal=$subtotalSum, tax=$taxSum, discount=$totalDiscount")
 
-        // Round tax amount
-        val taxAmountRounded = kotlin.math.round(taxAmount)
+        // ✅ Round all values to nearest integer
+        val subtotalRounded = BigDecimal.valueOf(subtotalSum).setScale(0, RoundingMode.HALF_UP).toDouble()
+        val taxAmountRounded = BigDecimal.valueOf(taxSum).setScale(0, RoundingMode.HALF_UP).toDouble()
+        val discountRounded = BigDecimal.valueOf(totalDiscount).setScale(0, RoundingMode.HALF_UP).toDouble()
+        val grandTotal = subtotalRounded + taxAmountRounded - discountRounded
 
-        // 5) NEW: discount only for actually selected discount batches / lines
-        val discountTotal = computeSelectedDiscountTotal(items)
-
-        // 6) Grand Total = Subtotal + Tax - Discount (not below 0)
-        val grossPlusTax = round2(subtotalExcl + taxAmountRounded)
-        val finalTotal = (grossPlusTax - discountTotal).coerceAtLeast(0.0)
-
-        val grandTotalRounded = BigDecimal
-            .valueOf(finalTotal)
-            .setScale(0, RoundingMode.HALF_UP)
-            .toDouble()
-
-        // -------- Push to UI (old fields + summary card) --------
-        binding.subtotal.setText(String.format(Locale.US, "%.2f", subtotalExcl))
-        binding.taxAmount.setText(String.format(Locale.US, "%.2f", taxAmountRounded))
-        binding.alltotalAmount.setText(String.format(Locale.US, "%.2f", grandTotalRounded))
+        // Update UI with rounded values
+        binding.subtotal.setText(String.format(Locale.US, "%.0f", subtotalRounded))
+        binding.taxAmount.setText(String.format(Locale.US, "%.0f", taxAmountRounded))
+        binding.alltotalAmount.setText(String.format(Locale.US, "%.0f", grandTotal))
 
         binding.tvSubtotalValue.text = NumberFormatter().formatPrice(
-            String.format(Locale.US, "%.2f", subtotalExcl),
-            localizationData
+            String.format(Locale.US, "%.0f", subtotalRounded), localizationData
         )
         binding.tvTaxValue.text = NumberFormatter().formatPrice(
-            String.format(Locale.US, "%.2f", taxAmountRounded),
-            localizationData
+            String.format(Locale.US, "%.0f", taxAmountRounded), localizationData
         )
 
-        // 🔻 Discount row in summary card
-        if (discountTotal > 0.0) {
+        // Show/hide discount
+        if (discountRounded > 0.0) {
             binding.discountSummaryRow.isVisible = true
             binding.tvDiscountValue.text = NumberFormatter().formatPrice(
-                String.format(Locale.US, "%.2f", discountTotal),
-                localizationData
+                String.format(Locale.US, "%.0f", discountRounded), localizationData
+            )
+            binding.delChargeLayout.isVisible = true
+            binding.discountvalue.text = NumberFormatter().formatPrice(
+                String.format(Locale.US, "%.0f", discountRounded), localizationData
             )
         } else {
             binding.discountSummaryRow.isVisible = false
-            binding.tvDiscountValue.text =
-                NumberFormatter().formatPrice("0.00", localizationData)
-        }
-
-        // 🔻 Discount row in bottom payment card (after Tax)
-        if (discountTotal > 0.0) {
-            binding.delChargeLayout.isVisible = true
-            binding.discountvalue.text = NumberFormatter().formatPrice(
-                String.format(Locale.US, "%.2f", discountTotal),
-                localizationData
-            )
-        } else {
+            binding.tvDiscountValue.text = NumberFormatter().formatPrice("0.00", localizationData)
             binding.delChargeLayout.isVisible = false
-            binding.discountvalue.text =
-                NumberFormatter().formatPrice("0.00", localizationData)
+            binding.discountvalue.text = NumberFormatter().formatPrice("0.00", localizationData)
         }
 
-        // Final total in summary card
         binding.tvTotalValue.text = NumberFormatter().formatPrice(
-            String.format(Locale.US, "%.2f", grandTotalRounded),
-            localizationData
+            String.format(Locale.US, "%.0f", grandTotal), localizationData
         )
 
         Log.d(
             "ReplaceSummary",
-            "UNION totals -> subExcl=$subtotalExcl tax=$taxAmountRounded discount=$discountTotal final=$finalTotal (tax%=$taxPercent) " +
-                    "parents=$selectedParentPositions batches=${selectedBatchesByRow.mapValues { it.value.keys }}"
+            "UI Updated -> subTotal=$subtotalRounded tax=$taxAmountRounded discount=$discountRounded total=$grandTotal"
         )
     }
 

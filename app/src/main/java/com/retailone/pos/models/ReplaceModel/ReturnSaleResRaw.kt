@@ -40,10 +40,10 @@ object ReturnSaleResMapper {
         returned_items = emptyList(),
         total = 0.0,
         returned_invoice_id = "",
-        grand_total = null,
+        grand_total = 0.0,
 
         tax = null,
-        tax_amount = null,
+        tax_amount = 0.0,
         tax_ex = null,
 
         store = Store(
@@ -85,6 +85,7 @@ object ReturnSaleResMapper {
         customer_mob_no = null,
         rcptType = "",
         subtal = "",
+        sub_total = 0.0,
         vsdc_reciept = VsdcReceipt(
             rcptNo = 0,
             intrlData = "",
