@@ -538,13 +538,15 @@ class PiChildAdapter(
                 } else {
                     listOf(
                         InventoryField(
-                            label = "Quantity",
+                            label = "Bundles", // was "Quantity"
                             value = row.qty.toString()
                         )
                     )
                 }
                 // Create a mutable copy to add new fields
-                val fieldList = baseFieldList.toMutableList()
+               // Filter out "Total bottles" before displaying the list
+val fieldList = baseFieldList.filter { it.label != "Total bottles" }.toMutableList()
+
 
                 // Calculate extra fields as requested
                 // UI 'No. of packs' is given by pack.no_of_packs (multipliers)

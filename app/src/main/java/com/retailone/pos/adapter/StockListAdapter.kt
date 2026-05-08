@@ -107,7 +107,7 @@ class StockListAdapter(
 
 
             //Selleble Stock
-            tvstorestockQty.text = "$nonExpiredStockQty units"
+            tvstorestockQty.text = "$nonExpiredStockQty bundles"
 
             // 🔁 Flatten to the same list the child binds
             val flattenedBatchLists =
@@ -117,9 +117,9 @@ class StockListAdapter(
             val overallAvailableQty = flattenedBatchLists.sumOf { availableQtyFor(it) }
             // tvStockQty.text = "$overallAvailableQty units"
             ///total stock
-            tvStockQty.text = "$totalQty units"
+            tvStockQty.text = "$totalQty bundles"
 
-            tvRequestedQty.text = "${product.previous_requested_quantity} units"
+            tvRequestedQty.text = "${product.previous_requested_quantity} bundles"
 
             val isStoreStockZero =
                 product.distribution_pack_data.sumOf { it.stock_quatity } == 0

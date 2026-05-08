@@ -61,8 +61,9 @@ class PosSearchAdapter(
         holder.binding.cartLayout.layoutParams = lp
 
         holder.binding.itemName.text = productitem.product_name
+        val displayUom = if (productitem.uom == "Units") "Bundles" else productitem.uom ?: ""
         holder.binding.itemDesc.text =
-            "${productitem.pack_product_description} (${productitem.uom})"
+            "${productitem.pack_product_description} ($displayUom)"
 
         val formattedPrice =
             NumberFormatter().formatPrice(productitem.retail_price ?: "-", localizationData)
@@ -73,7 +74,7 @@ class PosSearchAdapter(
         holder.binding.quantityContainer.isVisible = true
 
         holder.binding.itemUnit.text =
-            "${FunUtils.DtoString(totalStock)} ${if (isLooseOil) "Liters" else "Units"}"
+            "${FunUtils.DtoString(totalStock)} ${if (isLooseOil) "Liters" else "Bundles"}"
         holder.binding.itemUnit.setTextColor(Color.parseColor("#008000"))
 
         holder.binding.addcart.setOnClickListener {

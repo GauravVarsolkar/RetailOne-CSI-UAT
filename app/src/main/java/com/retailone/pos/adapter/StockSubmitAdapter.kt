@@ -53,9 +53,10 @@ class StockSubmitAdapter(
         holder.binding.quantEdit.addTextChangedListener(holder.textWatcher)
 
 
+        val displayUom = if (item.uom == "Units") "Bundles" else item.uom ?: ""
         holder.binding.itemName.text = item.product_name
-        holder.binding.itemType.text = item.pack_product_description+ "  ( "+(item.uom?:"")+" )"
-        holder.binding.itemUom.text = item.uom?:""
+        holder.binding.itemType.text = item.pack_product_description+ "  ( "+displayUom+" )"
+        holder.binding.itemUom.text = displayUom
 
 //        val formattedPrice = NumberFormatter().formatPrice(item.whole_sale_price,localizationData)
 //        holder.binding.itemPrice.text = formattedPrice
@@ -72,7 +73,7 @@ class StockSubmitAdapter(
 
         // cartControl(holder.binding)
 
-        holder.binding.itemUnit.text = "${item.stock_quantity} Units"
+        holder.binding.itemUnit.text = "${item.stock_quantity} Bundles"
         holder.binding.itemUnit.setTextColor(Color.parseColor("#008000"))
 
         holder.binding.quantEdit.text = Editable.Factory.getInstance().newEditable( item.cart_quantity)

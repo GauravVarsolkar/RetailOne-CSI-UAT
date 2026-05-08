@@ -3,6 +3,7 @@ package com.retailone.pos.viewmodels.DashboardViewodel
 import android.content.Context
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
+import com.google.gson.Gson
 import com.retailone.pos.models.GoodsToWarehouseModel.Stock.StockReturnRequests
 import com.retailone.pos.models.GoodsToWarehouseModel.Stock.StockReturnResponses
 import com.retailone.pos.models.ProgressModel.ProgressData
@@ -25,8 +26,15 @@ class GoodsReturnWarehouseViewModel: ViewModel() {
                 if (response.isSuccessful && response.body() != null) {
                     stockReturnSubmitLiveData.postValue(response.body())
                 } else {
+                    val errorMsg = try {
+                        val errorJson = response.errorBody()?.string()
+                        val errorResponse = Gson().fromJson(errorJson, StockReturnResponses::class.java)
+                        errorResponse?.message ?: "Submit failed"
+                    } catch (e: Exception) {
+                        "Submit failed: ${response.message()}"
+                    }
                     stockReturnSubmitLiveData.postValue(
-                        StockReturnResponses("error", "Submit failed: ${response.message()}", errors = null)
+                        StockReturnResponses("error", errorMsg, errors = null)
                     )
                 }
             }

@@ -42,8 +42,15 @@ class GoodsReturntoWarehouseViewModel: ViewModel() {
                     stockReturnSubmitLiveData.postValue(response.body())
 
                 } else {
+                    val errorMsg = try {
+                        val errorJson = response.errorBody()?.string()
+                        val errorResponse = gson.fromJson(errorJson, StockReturnResponses::class.java)
+                        errorResponse?.message ?: "Submit failed"
+                    } catch (e: Exception) {
+                        "Submit failed: ${response.message()}"
+                    }
                     stockReturnSubmitLiveData.postValue(
-                        StockReturnResponses("error", "Submit failed: ${response.message()}", errors = null)
+                        StockReturnResponses("error", errorMsg, errors = null)
                     )
                 }
             }

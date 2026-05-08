@@ -246,11 +246,11 @@ class PointOfSaleActivity : AppCompatActivity(), OnDeleteItemClickListener,
                 append(item.pack_product_description ?: "")
                 if (!item.uom.isNullOrEmpty()) {
                     append(" (")
-                    append(item.uom)
+                    append(if (item.uom == "Units") "Bundles" else item.uom)
                     append(")")
                 }
             }
-            val units = "${item.stock_quantity.toInt()} Units"
+            val units = "${item.stock_quantity.toInt()} Bundles"
             Log.d(
                 TAG_SEARCH_LIST, "[$index] name='$name', pack='$pack', units='$units'"
             )
@@ -268,7 +268,7 @@ class PointOfSaleActivity : AppCompatActivity(), OnDeleteItemClickListener,
                 append(item.pack_product_description ?: "")
                 if (!item.uom.isNullOrEmpty()) {
                     append(" (")
-                    append(item.uom)
+                    append(if (item.uom == "Units") "Bundles" else item.uom)
                     append(")")
                 }
             }
@@ -857,7 +857,7 @@ private fun barcodeProductSaleBottomSheet(productitem: StoreProData) {
 
     if (productitem.stock_quantity > 0) {
         d_binding.addlayout.isVisible = true
-        d_binding.itemUnit.text = "${productitem.stock_quantity} Units"
+        d_binding.itemUnit.text = "${productitem.stock_quantity} Bundles"
         d_binding.itemUnit.setTextColor(Color.parseColor("#008000"))
         d_binding.addcart.setOnClickListener {
             updateQuantity(productitem)

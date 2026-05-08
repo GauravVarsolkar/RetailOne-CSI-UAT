@@ -420,7 +420,7 @@ class StockRequsitionSearchActivity : AppCompatActivity() {
             //holder.binding.addlayout.isVisible = true
             // holder.binding.quantLayout.isVisible = false
 
-            d_binding.itemUnit.text = "${productitem.stock_quantity} Units"
+            d_binding.itemUnit.text = "${productitem.stock_quantity} Bundles"
             d_binding.itemUnit.setTextColor(Color.parseColor("#008000"))
 
             d_binding.addcart.setOnClickListener {

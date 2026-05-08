@@ -99,9 +99,10 @@ class StockSearchAdapter(
       }
   })*/
 
+        val displayUom = if (productitem.uom == "Units") "Bundles" else productitem.uom ?: ""
         holder.binding.itemName.text = productitem.product_name
-        holder.binding.itemType.text = productitem.pack_product_description+ "  ( "+(productitem.uom?:"")+" )"
-        holder.binding.itemUom.text = productitem.uom?:""
+        holder.binding.itemType.text = productitem.pack_product_description+ "  ( "+displayUom+" )"
+        holder.binding.itemUom.text = displayUom
        /* if(productitem.stock_quantity <= productitem.reorder_level){
             //show
             holder.binding.itemUnit.isVisible
@@ -159,7 +160,7 @@ class StockSearchAdapter(
             //holder.binding.addlayout.isVisible = true
             // holder.binding.quantLayout.isVisible = false
 
-            holder.binding.itemUnit.text = "${productitem.stock_quantity} Units"
+            holder.binding.itemUnit.text = "${productitem.stock_quantity} Bundles"
             holder.binding.itemUnit.setTextColor(Color.RED)
 
             holder.binding.addcart.setOnClickListener {

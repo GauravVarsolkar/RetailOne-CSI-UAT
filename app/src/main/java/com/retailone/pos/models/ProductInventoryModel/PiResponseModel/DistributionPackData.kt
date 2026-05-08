@@ -53,9 +53,13 @@ fun ReturnedItemDetails.toUiFields(): List<InventoryField> {
     return this
         .filter { (_, value) -> value != 0 }  // optional: skip zero values
         .map { (key, value) ->
-            val label = key
-                .replace('_', ' ')               // total_missing_bottles -> total missing bottles
-                .replaceFirstChar { it.uppercaseChar() } // Total missing bottles
+            val label = if (key == "total_quantity") {
+                "Bundles" // was "Total quantity"
+            } else {
+                key
+                    .replace('_', ' ')               // total_missing_bottles -> total missing bottles
+                    .replaceFirstChar { it.uppercaseChar() } // Total missing bottles
+            }
             InventoryField(label, value.toString())
         }
 }

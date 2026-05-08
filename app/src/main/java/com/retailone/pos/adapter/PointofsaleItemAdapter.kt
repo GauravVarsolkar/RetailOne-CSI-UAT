@@ -75,7 +75,7 @@ class PointofsaleItemAdapter(
         holder.binding.itemPrice.text = formattedPrice
 
         holder.binding.itemUnit.text =
-            "${FunUtils.DtoString(BatchUtils.getTotalPosQuantity(item.batch))} ${if (isLooseoil) "Liters" else "Units"}"
+            "${FunUtils.DtoString(BatchUtils.getTotalPosQuantity(item.batch))} ${if (isLooseoil) "Liters" else "Bundles"}"
         holder.binding.itemUnit.setTextColor(Color.parseColor("#008000"))
 
         // ----- Child RecyclerView set up -----
